@@ -1,0 +1,473 @@
+/**
+ * ReifeBuch WBCE Module - Admin Page Styles
+ * Copyright (C) 2025 Jürgen Auerbach <J.Auerbach@b50.de>
+ * Licensed under GPL v2 - see LICENSE file for details.
+ */
+
+/* Admin form container */
+.reifebuch-admin-form {
+    max-width: 600px;
+    margin: 20px auto;
+    padding: 20px;
+    background: #fff;
+    border-radius: 5px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+/* Form elements */
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+.form-group input[type="text"],
+.form-group input[type="number"],
+.form-group select {
+    width: 100%;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+
+.form-group input[type="text"],
+.form-group input[type="number"],
+.form-group textarea {
+    padding: 8px 12px;
+    font-size: 1em;
+}
+
+.form-group select {
+    padding: 4px;
+    font-size: 1em;
+}
+
+.hint {
+    font-size: 0.85em;
+    color: #777;
+    margin-top: 5px;
+}
+
+/* Form actions */
+.form-actions {
+    margin-top: 20px;
+    text-align: right;
+}
+
+.save-btn, .cancel-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 1em;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    margin-left: 10px;
+}
+
+.save-btn {
+    background-color: #28a745;
+    color: white;
+}
+
+.save-btn:hover {
+    background-color: #218838;
+}
+
+.cancel-btn {
+    background-color: #6c757d;
+    color: white;
+}
+
+.cancel-btn:hover {
+    background-color: #5a6268;
+}
+
+/* Button styles */
+.button {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    background-color: #f0f0f0;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.button:hover {
+    background-color: #e0e0e0;
+}
+
+.button.alt-button {
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9em;
+    display: inline-block;
+    text-align: center;
+    text-decoration: none;
+}
+
+.button.alt-button:hover {
+    background-color: #c82333;
+}
+
+/* Image path input group */
+.image-path-input-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.image-path-input-group input[type="text"] {
+    flex-grow: 1;
+    padding: 8px;
+}
+
+/* Image preview */
+#image_preview {
+    margin-top: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    padding: 5px;
+    display: inline-block;
+    max-width: 240px;
+    max-height: 440px;
+    overflow: hidden;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
+#image_preview img {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: contain;
+    max-height: 430px;
+}
+
+/* Admin interface */
+.reifebuch-admin {
+    max-width: 1200px;
+    margin: 20px auto;
+    padding: 20px;
+    background-color: #f9f9f9;
+    border-radius: 5px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.admin-menu {
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.admin-menu li {
+    min-width: 180px;
+}
+
+.admin-menu a {
+    display: block;
+    padding: 10px 15px;
+    background: #e9ecef;
+    border-radius: 5px;
+    text-decoration: none;
+    color: #343a40;
+    font-weight: bold;
+    text-align: center;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.admin-menu a:hover {
+    background: #dee2e6;
+    transform: translateY(-2px);
+}
+
+.admin-menu a.active {
+    background: #007bff;
+    color: white;
+    box-shadow: 0 2px 5px rgba(0, 123, 255, 0.2);
+}
+
+.admin-content {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.05);
+}
+
+.admin-content h2 {
+    margin-top: 0;
+    color: #343a40;
+}
+
+/* Button groups */
+.button-group {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.button-group a.add-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 15px;
+    background-color: #007bff;
+    color: white;
+    border-radius: 5px;
+    text-decoration: none;
+    font-weight: bold;
+    transition: background-color 0.2s ease;
+}
+
+.button-group a.add-btn:hover {
+    background-color: #0056b3;
+}
+
+.button-group a.add-btn .dashicons {
+    margin-right: 5px;
+}
+
+/* Tables */
+.reifebuch-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+.reifebuch-table th,
+.reifebuch-table td {
+    padding: 10px;
+    border: 1px solid #ddd;
+    text-align: left;
+}
+
+.reifebuch-table th {
+    background-color: #f2f2f2;
+    font-weight: bold;
+}
+
+.reifebuch-table tbody tr:nth-child(even) {
+    background-color: #f9f9f9;
+}
+
+.reifebuch-table tbody tr:hover {
+    background-color: #e9ecef;
+}
+
+.action-links a {
+    margin-right: 10px;
+    text-decoration: none;
+    color: #007bff;
+}
+
+.action-links a:hover {
+    text-decoration: underline;
+}
+
+/* Dashicons */
+.dashicons {
+    vertical-align: middle;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    line-height: 1;
+    text-decoration: none;
+    color: inherit;
+    font-family: 'dashicons';
+    font-weight: normal;
+    font-style: normal;
+    vertical-align: top;
+    text-align: center;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.dashicons-edit { color: #007bff; }
+.dashicons-trash { color: #dc3545; }
+.dashicons-plus-alt { color: #28a745; }
+.dashicons-admin-generic { color: #6c757d; }
+
+/* Accordion styles */
+.reifebuch-accordion {
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    background-color: #ffffff;
+    overflow: hidden;
+}
+
+.accordion-header {
+    background-color: #f8f8f8;
+    padding: 15px 20px;
+    border-bottom: 1px solid #e0e0e0;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: bold;
+    color: #333;
+    transition: background-color 0.2s ease-in-out;
+}
+
+.accordion-header:hover {
+    background-color: #f0f0f0;
+}
+
+.accordion-header[aria-expanded="true"] {
+    background-color: #e6e6e6;
+}
+
+.accordion-header .dashicons {
+    margin-left: 10px;
+    transition: transform 0.3s ease-in-out;
+}
+
+.accordion-header[aria-expanded="true"] .dashicons {
+    transform: rotate(90deg);
+}
+
+.accordion-content {
+    padding: 0 20px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out, padding 0.3s ease-out;
+}
+
+.accordion-content.is-open {
+    max-height: 1000px;
+    padding: 15px 20px;
+    transition: max-height 0.5s ease-in, padding 0.3s ease-in;
+}
+
+.category-recipe-list {
+    list-style: none;
+    padding: 0;
+    margin: 10px 0;
+}
+
+.category-recipe-list li {
+    padding: 8px 0;
+    border-bottom: 1px dotted #eee;
+}
+
+.category-recipe-list li:last-child {
+    border-bottom: none;
+}
+
+.category-recipe-list a {
+    text-decoration: none;
+    color: #007bff;
+    font-weight: normal;
+}
+
+.category-recipe-list a:hover {
+    text-decoration: underline;
+}
+
+/* Categories list */
+.categories-list {
+    max-width: 800px;
+    margin: 20px auto;
+    position: relative;
+}
+
+.categories-list h3 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.add-btn {
+    display: inline-block;
+    padding: 8px 15px;
+    background-color: #007bff;
+    color: white;
+    text-decoration: none;
+    border-radius: 4px;
+}
+
+.add-btn:hover { 
+    background-color: #0056b3; 
+}
+
+.disabled-link { 
+    color: #aaa; 
+    cursor: not-allowed; 
+}
+
+/* Category tree structure */
+.category-tree-list {
+    list-style: none;
+    padding-left: 0;
+}
+
+.category-tree-list ul {
+    padding-left: 30px;
+}
+
+.category-tree-list li {
+    margin-bottom: 8px;
+}
+
+.category-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 15px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background-color: #fcfcfc;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.category-item span {
+    font-weight: bold;
+    color: #333;
+    flex-grow: 1;
+    margin-right: 15px;
+}
+
+.category-actions {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.category-actions a {
+    margin-left: 15px;
+    text-decoration: none;
+    color: #007bff;
+}
+
+.category-actions a:hover {
+    text-decoration: underline;
+}
+
+.is-main-category {
+    background-color: #e9ecef;
+    border-color: #dee2e6;
+    font-size: 1.1em;
+    padding: 12px 15px;
+    width: 95%;
+}
+
+.is-sub-category {
+    background-color: #f9f9f9;
+    border-color: #ddd;
+    font-size: 1em;
+    margin-left: 30px;
+    padding: 10px 15px;
+    width: 90%;
+}

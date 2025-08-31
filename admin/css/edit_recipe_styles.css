@@ -1,0 +1,413 @@
+/**
+ * ReifeBuch WBCE Module - Recipe Edit Form Styles
+ * Copyright (C) 2025 Jürgen Auerbach <J.Auerbach@b50.de>
+ * Licensed under GPL v2 - see LICENSE file for details.
+ */
+
+/* Base styles for ripening program section */
+.reifebuch-ripening-section {
+    margin-top: 30px;
+    border: 1px solid #c0c0c0;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Accordion header styles */
+.reifebuch-accordion-header {
+    background-color: #e9ecef;
+    color: #333;
+    cursor: pointer;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    font-weight: bold;
+    font-size: 1.1em;
+    border-bottom: 1px solid #ddd;
+    user-select: none;
+}
+
+.reifebuch-accordion-header:hover {
+    background-color: #dfe2e6;
+}
+
+.reifebuch-accordion-header input[type="checkbox"] {
+    margin-right: 10px;
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    min-height: 18px;
+    cursor: pointer;
+    accent-color: #007bff;
+}
+
+.reifebuch-accordion-header label {
+    cursor: pointer;
+    flex-grow: 1;
+    margin: 0;
+}
+
+/* Accordion icon */
+.reifebuch-accordion-icon {
+    margin-left: 15px;
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 6px solid #555;
+    transition: transform 0.3s ease-in-out;
+}
+
+.reifebuch-accordion-header.is-open .reifebuch-accordion-icon {
+    transform: rotate(180deg);
+}
+
+/* Accordion content */
+.reifebuch-accordion-content {
+    padding: 20px;
+    background-color: #f8f9fa;
+    border-top: none;
+    transition: all 0.3s ease-in-out;
+}
+
+/* Form elements in ripening section */
+.reifebuch-form-group {
+    margin-bottom: 15px;
+}
+
+.reifebuch-form-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+    color: #555;
+}
+
+.reifebuch-form-group input[type="text"],
+.reifebuch-form-group input[type="number"],
+.reifebuch-form-group textarea,
+.reifebuch-form-group select {
+    width: calc(100% - 22px);
+    padding: 10px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+
+/* Ripening steps list */
+#reifebuch-ripeningProgramStepsList {
+    margin-top: 20px;
+}
+
+/* Individual ripening step */
+.reifebuch-ripening-step-item {
+    border: 1px solid #ddd;
+    border-left: 5px solid #007bff;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-radius: 4px;
+    background-color: #ffffff;
+    position: relative;
+}
+
+datalist option {
+    display: inline-block !important;
+    white-space: nowrap !important;
+}
+
+.reifebuch-ripening-step-item h5 {
+    margin-top: 0;
+    margin-bottom: 10px;
+    color: #333;
+    font-size: 1em;
+    border-bottom: 1px dashed #eee;
+    padding-bottom: 8px;
+}
+
+/* Action buttons */
+.reifebuch-action-btn {
+    padding: 8px 15px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background-color 0.2s ease;
+    margin-top: 10px;
+}
+
+.reifebuch-add-step-btn {
+    background-color: #28a745;
+    color: white;
+}
+
+.reifebuch-add-step-btn:hover {
+    background-color: #218838;
+}
+
+.reifebuch-cancel-btn {
+    background-color: #dc3545;
+    color: white;
+}
+
+.reifebuch-cancel-btn:hover {
+    background-color: #c82333;
+}
+
+.reifebuch-remove-step-btn {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background-color: #dc3545;
+    color: white;
+    padding: 5px 10px;
+    font-size: 0.8em;
+    line-height: 1;
+}
+
+.reifebuch-remove-step-btn:hover {
+    background-color: #c82333;
+}
+
+/* General form styles */
+.reifebuch-form-container { 
+    max-width: 800px; 
+    margin: 20px auto; 
+}
+
+fieldset { 
+    border: 1px solid #ddd; 
+    padding: 15px; 
+    margin-bottom: 20px; 
+    border-radius: 4px; 
+}
+
+legend { 
+    padding: 0 10px; 
+    font-weight: bold; 
+}
+
+.form-group { 
+    margin-bottom: 15px; 
+}
+
+.form-row { 
+    display: flex; 
+    gap: 15px; 
+    align-items: flex-end; 
+}
+
+.form-row .form-group { 
+    flex: 1; 
+}
+
+input[type="text"],
+input[type="number"],
+textarea {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+select {
+    width: 100%;
+    padding: 4px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    height: 34px;
+    box-sizing: border-box;
+}
+
+.category-checkboxes { 
+    display: grid; 
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); 
+    grid-gap: 10px; 
+}
+
+.category-checkboxes label {
+    display: flex; 
+    align-items: center; 
+    background: #f9f9f9; 
+    padding: 8px 12px;
+    border: 1px solid #eee; 
+    border-radius: 4px;
+}
+
+.category-checkboxes input[type="checkbox"] { 
+    margin-right: 8px; 
+}
+
+.form-actions { 
+    margin-top: 20px; 
+    text-align: right; 
+}
+
+.save-btn, .cancel-btn {
+    padding: 10px 20px; 
+    border: none; 
+    border-radius: 4px; 
+    cursor: pointer;
+    font-size: 1em; 
+    text-decoration: none; 
+    display: inline-block;
+    text-align: center;
+}
+
+.save-btn { 
+    background-color: #28a745; 
+    color: white; 
+}
+
+.save-btn:hover { 
+    background-color: #218838; 
+}
+
+.cancel-btn { 
+    background-color: #6c757d; 
+    color: white; 
+    margin-left: 10px; 
+}
+
+.cancel-btn:hover { 
+    background-color: #5a6268; 
+}
+
+/* Dynamic field styles */
+.ingredient-item, .step-item {
+    background-color: #f9f9f9;
+    border: 1px solid #eee;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 4px;
+}
+
+.ingredient-item .form-row {
+    margin-bottom: 0;
+    gap: 10px;
+}
+
+.form-group.remove-button-group {
+    flex: 0 0 auto;
+    margin-left: auto;
+    align-self: flex-end;
+    margin-bottom: 0;
+}
+
+.remove-item-btn {
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 0.8em;
+}
+
+.remove-item-btn:hover {
+    background-color: #c82333;
+}
+
+.add-item-btn {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9em;
+    margin-top: 10px;
+}
+
+.add-item-btn:hover {
+    background-color: #0056b3;
+}
+
+/* Form title with back link */
+.form-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.form-title .back-link {
+    font-size: 0.7em;
+    text-decoration: none;
+    color: #007bff;
+    margin-left: 20px;
+    white-space: nowrap;
+}
+
+.form-title .back-link:hover {
+    text-decoration: underline;
+}
+
+/* Layout adjustments for ripening steps */
+.reifebuch-row {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 15px;
+    align-items: flex-start;
+}
+
+.reifebuch-three-cols .reifebuch-form-group {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.reifebuch-three-cols .reifebuch-form-group input {
+    width: 100%;
+}
+
+.reifebuch-two-cols {
+    justify-content: space-between;
+}
+
+.reifebuch-mode-input-col {
+    flex: 0 1 25%;
+    margin-bottom: 0;
+}
+
+.reifebuch-mode-input-col input {
+    width: 100%;
+}
+
+.reifebuch-mode-info-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-self: stretch;
+    font-size: 0.8em;
+    color: #666;
+    line-height: 1.3;
+    padding-left: 10px;
+}
+
+.reifebuch-mode-info-col small {
+    display: block;
+}
+
+.reifebuch-step-notes {
+    min-height: 80px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .reifebuch-row {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .reifebuch-three-cols .reifebuch-form-group,
+    .reifebuch-mode-input-col,
+    .reifebuch-mode-info-col {
+        flex: unset;
+        width: 100%;
+        margin-bottom: 15px;
+    }
+    
+    .reifebuch-mode-info-col {
+        padding-left: 0;
+        text-align: left;
+    }
+}

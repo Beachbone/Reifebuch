@@ -1,0 +1,252 @@
+/**
+ * ReifeBuch WBCE Module - Recipe List Styles
+ * Copyright (C) 2025 Jürgen Auerbach <J.Auerbach@b50.de>
+ * Licensed under GPL v2 - see LICENSE file for details.
+ */
+
+/* Base accordion styles */
+.reifebuch-accordion {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    background-color: #f9f9f9;
+}
+
+.accordion-item {
+    border-bottom: 1px solid #eee;
+}
+
+.accordion-item:last-child {
+    border-bottom: none;
+}
+
+.accordion-header {
+    background-color: #e0e0e0;
+    color: #333;
+    cursor: pointer;
+    padding: 10px 15px;
+    width: 100%;
+    text-align: left;
+    border: none;
+    outline: none;
+    transition: background-color 0.3s ease;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: bold;
+    font-size: 1.1em;
+}
+
+.accordion-header:hover, .accordion-header:focus {
+    background-color: #d0d0d0;
+}
+
+.accordion-header[aria-expanded="true"] {
+    background-color: #ccc;
+}
+
+.accordion-title {
+    flex-grow: 1;
+}
+
+.accordion-icon {
+    width: 20px;
+    text-align: center;
+    font-size: 1.2em;
+}
+
+/* Plus/minus icon */
+.accordion-icon::before {
+    content: '\002B';
+    display: inline-block;
+    transition: transform 0.3s ease;
+}
+
+.accordion-header[aria-expanded="true"] .accordion-icon::before {
+    content: '\2212';
+    transform: rotate(0deg);
+}
+
+/* Accordion content */
+.accordion-content {
+    padding: 0 15px;
+    background-color: #fff;
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.3s ease-out;
+}
+
+.accordion-content ul {
+    list-style: none;
+    padding: 10px 0;
+    margin: 0;
+}
+
+.accordion-content ul li {
+    padding: 5px 0;
+    border-bottom: 1px dotted #eee;
+}
+
+.accordion-content ul li:last-child {
+    border-bottom: none;
+}
+
+.accordion-content.is-open {
+    max-height: 1000px;
+    padding-bottom: 15px;
+}
+
+/* Subcategory indentation */
+.accordion-content ul ul {
+    padding-left: 20px;
+    margin-top: 5px;
+    border-left: 1px solid #ddd;
+}
+
+/* Recipe item container */
+.recipe-item-container {
+    display: flex;
+    flex-direction: column;
+}
+
+.recipe-main-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+.recipe-title-link {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    flex-grow: 1;
+}
+
+.recipe-title {
+    font-weight: bold;
+    color: #333;
+    margin-right: 10px;
+}
+
+.recipe-description {
+    font-size: 0.9em;
+    color: #666;
+    line-height: 1.4;
+    padding-left: 5px;
+}
+
+.recipe-actions {
+    display: flex;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+/* Recipe action buttons */
+.edit-recipe-link,
+.delete-recipe-link {
+    padding: 5px 10px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9em;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+    color: white;
+}
+
+.edit-recipe-link {
+    background-color: #007bff;
+}
+
+.edit-recipe-link:hover {
+    background-color: #0056b3;
+}
+
+.delete-recipe-link {
+    background-color: #dc3545;
+}
+
+.delete-recipe-link:hover {
+    background-color: #c82333;
+}
+
+/* Dashicons compatibility */
+.dashicons {
+    vertical-align: middle;
+}
+
+/* Add recipe button */
+.add-recipe-button-container {
+    margin-bottom: 20px;
+    margin-top: 20px;
+}
+
+.add-recipe-button {
+    display: block;
+    width: 100%;
+    padding: 10px 15px;
+    background-color: #28a745;
+    color: white;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 4px;
+    font-weight: bold;
+    transition: background-color 0.2s ease-in-out;
+    box-sizing: border-box;
+}
+
+.add-recipe-button:hover {
+    background-color: #218838;
+}
+
+/* Admin tools button */
+.admin-tools-button-container {
+    margin-bottom: 20px;
+    margin-top: 20px;
+}
+
+.admin-tools-button {
+    display: block;
+    width: 100%;
+    padding: 10px 15px;
+    background-color: #f0ad4e;
+    color: white;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 4px;
+    font-weight: bold;
+    transition: background-color 0.2s ease-in-out;
+    box-sizing: border-box;
+}
+
+.admin-tools-button:hover {
+    background-color: #e0983d;
+}
+
+/* Documentation button */
+.view-docs-button-container {
+    margin-bottom: 20px;
+    margin-top: 20px;
+}
+
+.view-docs-button {
+    display: block;
+    width: 100%;
+    padding: 10px 15px;
+    background-color: #6c757d;
+    color: white;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 4px;
+    font-weight: bold;
+    transition: background-color 0.2s ease-in-out;
+    box-sizing: border-box;
+}
+
+.view-docs-button:hover {
+    background-color: #5a6268;
+}

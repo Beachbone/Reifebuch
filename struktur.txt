@@ -1,0 +1,49 @@
+your_wbce_installation/
+├── modules/
+│   └── mod_reifebuch/  
+│       ├──  doc_viewer.php
+│       ├──  install.php
+│       ├──  uninstall.php
+│       ├──  info.php
+│       ├──  tool.php
+│       ├──  view.php
+│       ├──  modify.php
+│       ├──  upgrade.php
+│       ├──  api.php
+│       ├── css
+│       │   └── reifebuch.css
+│       ├── js
+│		│	├── reifebuch.js
+│       │   └── list_recipe.js
+│       ├── assets
+│		│	├── default_recipe.jpg
+│		│	├── default_category.jpg
+│       │   └── parsedown.php
+│       ├── docs
+│		│	├── WBCE_Reifebuch_Reifeprogramm_API.md
+│		│	├── WBCE_Reifebuch_Handbuch.md
+│       │   └── WBCE_Reifebuch_Dokumentation.md
+│       └── admin/    
+│           ├── categories/
+│           │   ├── list.php
+│           │   ├── add.php
+│           │   └── edit.php
+│           ├── recipes/   
+│           │    ├── delete_recipe.php
+│           │    ├── list_recipe.php
+│           │    └── edit_recipe.php
+│           ├── js/   
+│           │    ├── imageBrowserHandler.js
+│           │    ├── reifebuch_edit_ripening.js
+│           │    ├── list_recipe.js
+│           │    └── edit_categorie.js
+│           ├── recipes/   
+│           │    ├── admin_page_styles.css
+│           │    ├── edit_recipe_styles.css
+│           │    ├── image_browser_modal.css
+│           │    ├── list_recipe_styles.css
+│           │    ├── reifebuch_ripening_form.css
+│           │    └── settings.css
+│           ├── settings.php
+│           ├── image_browser.php
+│           └── cleanup.php

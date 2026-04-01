@@ -1,6 +1,6 @@
 <?php
 // Sicherstellen, dass die Datei innerhalb von WBCE aufgerufen wird
-if (!defined('WB_PATH')) die(header('Location: ../../index.php'));
+defined('WB_PATH') or die(header('Location: ../../index.php'));
 
 // WBCE Admin-Header einbinden
 require_once(WB_PATH.'/framework/class.admin.php');
@@ -21,17 +21,17 @@ $database->query("START TRANSACTION");
 
 try {
     // 1. Zugehörige Einträge aus der Tabelle 'recipe_categories' löschen
-    $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_recipe_categories` WHERE recipe_id = '$recipe_id'");
+    $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_recipe_categories` WHERE recipe_id = " . intval($recipe_id)");
 
     // 2. Zugehörige Einträge aus der Tabelle 'recipe_ingredients' löschen
     // HINWEIS: Einträge aus 'mod_reifebuch_ingredients' (der Stammdatentabelle für Zutaten) werden NICHT gelöscht!
-    $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_recipe_ingredients` WHERE recipe_id = '$recipe_id'");
+    $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_recipe_ingredients` WHERE recipe_id = " . intval($recipe_id)");
 
     // 3. Zugehörige Einträge aus der Tabelle 'steps' löschen
-    $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_steps` WHERE recipe_id = '$recipe_id'");
+    $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_steps` WHERE recipe_id = " . intval($recipe_id)");
 
     // 4. Das Rezept selbst aus der Tabelle 'recipes' löschen
-    $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_recipes` WHERE id = '$recipe_id'");
+    $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_recipes` WHERE id = " . intval($recipe_id));
 
     // Wenn alles erfolgreich war, Transaktion bestätigen
     $database->query("COMMIT");

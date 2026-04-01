@@ -30,7 +30,7 @@
  * @link       https://www.gnu.org/licenses/gpl-2.0.html
  */
 
-if (!defined('WB_PATH')) die(header('Location: ../../index.php'));
+defined('WB_PATH') or die(header('Location: ../../index.php'));
 
 // API redirect for JSON-LD requests
 $api_mode = isset($_GET['format']) && $_GET['format'] === 'json-ld';
@@ -77,7 +77,7 @@ function getCategoryChildrenIds($categoryId, $database) {
 
     while (!empty($queue)) {
         $currentId = array_shift($queue);
-        $children_query = $database->query("SELECT id FROM `".TABLE_PREFIX."mod_reifebuch_categories` WHERE parent_id = '$currentId'");
+        $children_query = $database->query("SELECT id FROM `".TABLE_PREFIX."mod_reifebuch_categories` WHERE parent_id = " . intval($currentId));
         if ($children_query->numRows() > 0) {
             while ($child = $children_query->fetchRow()) {
                 $ids[] = $child['id'];
@@ -128,7 +128,7 @@ if ($current_recipe_id !== null) {
         LEFT JOIN
             `".TABLE_PREFIX."mod_reifebuch_categories` cat ON rcat.category_id = cat.id
         WHERE
-            r.id = '$current_recipe_id'
+            r.id = " . intval($current_recipe_id)
         ORDER BY
             ri.id, s.step_order, rs.step_order ASC
     ";
@@ -231,7 +231,7 @@ if ($current_recipe_id !== null) {
     $check_subcategories_query = $database->query("
         SELECT COUNT(*) AS total_subcategories
         FROM `".TABLE_PREFIX."mod_reifebuch_categories`
-        WHERE parent_id = '$current_category_id'
+        WHERE parent_id = " . intval($current_category_id) . "
     ");
     $sub_count_result = $check_subcategories_query->fetchRow();
     
@@ -239,7 +239,7 @@ if ($current_recipe_id !== null) {
         $display_recipes_list = true;
     }
 
-    $category_info_query = $database->query("SELECT name, parent_id FROM `".TABLE_PREFIX."mod_reifebuch_categories` WHERE id = '$current_category_id'");
+    $category_info_query = $database->query("SELECT name, parent_id FROM `".TABLE_PREFIX."mod_reifebuch_categories` WHERE id = " . intval($current_category_id));
     if ($category_info_query->numRows() > 0) {
         $category_info = $category_info_query->fetchRow();
         
@@ -325,7 +325,7 @@ if ($current_recipe_id !== null) {
             $categories_query = $database->query("
                 SELECT id, name, image_path
                 FROM `".TABLE_PREFIX."mod_reifebuch_categories`
-                WHERE parent_id = '$current_category_id'
+                WHERE parent_id = " . intval($current_category_id) . "
                 ORDER BY sort_order
             ");
         }

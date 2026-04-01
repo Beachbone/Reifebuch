@@ -27,7 +27,7 @@
  * @link       https://www.gnu.org/licenses/gpl-2.0.html
  */
 
-if (!defined('WB_PATH')) die(header('Location: ../../../index.php'));
+defined('WB_PATH') or die(header('Location: ../../../index.php'));
 
 $admin_url = WB_URL.'/'.ADMIN_PATH;
 
@@ -53,7 +53,10 @@ $enable_ripening_feature_checked = ($settings['enable_ripening_feature'] === 'ac
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    
+    if (!$admin->checkFTAN()) {
+        $admin->print_error('Ungültiges Sicherheitstoken!');
+        exit;
+    }
     // Helper function to save settings to database
     function saveSettingToDb($name, $value) {
         global $database, $admin;
@@ -79,6 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     <h2>Reifebuch: Einstellungen</h2>
 
     <form method="post" action="<?= ADMIN_URL ?>/admintools/tool.php?tool=mod_reifebuch&action=settings">
+        <?php echo $admin->getFTAN(); ?>
 
         <div class="settings-grid">
             

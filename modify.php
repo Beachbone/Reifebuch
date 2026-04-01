@@ -5,7 +5,7 @@
  * Licensed under GPL v2 - see LICENSE file for details.
  */
 
-if (!defined('WB_PATH')) die(header('Location: ../../index.php'));
+defined('WB_PATH') or die(header('Location: ../../index.php'));
 
 // Verify admin object availability
 if (!isset($admin) || !is_object($admin)) {

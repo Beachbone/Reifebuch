@@ -49,14 +49,21 @@ $base_media_url = WB_URL . MEDIA_DIRECTORY . '/';
 // Get requested directory from GET parameter
 $requested_dir = isset($_GET['dir']) ? $_GET['dir'] : '';
 
-// Security: sanitize directory path
-$requested_dir = str_replace(['..', './', '\\'], ['', '', '/'], $requested_dir);
+// Security: validate directory path with realpath()
 $requested_dir = trim($requested_dir, '/');
+$real_base = realpath($base_media_path);
 
-// Build current paths
-$current_path = $base_media_path;
 if (!empty($requested_dir)) {
-    $current_path .= $requested_dir . '/';
+    $candidate = $base_media_path . $requested_dir . '/';
+    $real_candidate = realpath($candidate);
+    if ($real_candidate === false || strncmp($real_candidate . DIRECTORY_SEPARATOR, $real_base . DIRECTORY_SEPARATOR, strlen($real_base) + 1) !== 0) {
+        header('HTTP/1.0 403 Forbidden');
+        echo json_encode(['error' => 'Zugriff verweigert.']);
+        exit;
+    }
+    $current_path = $real_candidate . DIRECTORY_SEPARATOR;
+} else {
+    $current_path = $real_base . DIRECTORY_SEPARATOR;
 }
 
 $current_url = $base_media_url;

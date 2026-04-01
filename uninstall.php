@@ -27,7 +27,7 @@
  * @link       https://www.gnu.org/licenses/gpl-2.0.html
  */
 
-if (!defined('WB_PATH')) die(header('Location: ../../index.php'));
+defined('WB_PATH') or die(header('Location: ../../index.php'));
 
 // Drop all module tables in correct order (respecting foreign keys)
 $tables = [

@@ -1,5 +1,5 @@
 <?php
-if (!defined('WB_PATH')) die(header('Location: ../../index.php'));
+defined('WB_PATH') or die(header('Location: ../../index.php'));
 
 // Rezept-ID aus URL oder POST
 $recipe_id = isset($_GET['id']) ? intval($_GET['id']) : 0;
@@ -7,6 +7,10 @@ $is_edit = ($recipe_id > 0);
 
 // Formularverarbeitung
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    if (!$admin->checkFTAN()) {
+        $admin->print_error('Ungültiges Sicherheitstoken!');
+        exit;
+    }
     // Grunddaten sichern
     $title = $admin->get_post_escaped('title');
     $description = $admin->get_post_escaped('description');
@@ -122,7 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $database->query("
                     INSERT INTO `".TABLE_PREFIX."mod_reifebuch_ripening_programs`
                     (`recipe_id`, `name`, `description`, `created_at`)
-                    VALUES ('$recipe_id', '$ripening_program_name', '$ripening_program_description', NOW())
+                    VALUES (" . intval($recipe_id) . ", '$ripening_program_name', '$ripening_program_description', NOW())
                 ");
                 if ($database->is_error()) {
                     $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id.'&section_id='.$section_id);
@@ -134,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $database->query("
                     UPDATE `".TABLE_PREFIX."mod_reifebuch_ripening_programs`
                     SET `name` = '$ripening_program_name', `description` = '$ripening_program_description'
-                    WHERE `id` = '$ripening_program_id' AND `recipe_id` = '$recipe_id'
+                    WHERE `id` = " . intval($ripening_program_id) . " AND `recipe_id` = " . intval($recipe_id)
                 ");
                 if ($database->is_error()) {
                     $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id.'&section_id='.$section_id);
@@ -143,7 +147,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
 
             // Bestehende Reifungsschritte für dieses Programm löschen
-            $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_ripening_steps` WHERE `program_id` = '$ripening_program_id'");
+            $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_ripening_steps` WHERE `program_id` = " . intval($ripening_program_id));
             if ($database->is_error()) {
                 $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id.'&section_id='.$section_id);
                 exit();
@@ -175,12 +179,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         INSERT INTO `".TABLE_PREFIX."mod_reifebuch_ripening_steps`
                         (`program_id`, `step_order`, `duration_h`, `target_temp`, `target_humidity`, `mode_id`, `notes`)
                         VALUES (
-                            '$ripening_program_id',
-                            '$step_order',
-                            '$duration_h',
-                            '$target_temp',
-                            '$target_humidity',
-                            '$mode_id',
+                            " . intval($ripening_program_id) . ",
+                            " . intval($step_order) . ",
+                            " . floatval($duration_h) . ",
+                            " . floatval($target_temp) . ",
+                            " . floatval($target_humidity) . ",
+                            " . intval($mode_id) . ",
                             '$notes'
                         )
                     ");
@@ -195,13 +199,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             // In diesem Fall, das Reifeprogramm und seine Schritte löschen
             if ($ripening_program_id > 0) {
                 // Zuerst die Schritte löschen
-                $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_ripening_steps` WHERE `program_id` = '$ripening_program_id'");
+                $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_ripening_steps` WHERE `program_id` = " . intval($ripening_program_id));
                 if ($database->is_error()) {
                     $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id.'&section_id='.$section_id);
                     exit();
                 }
                 // Dann das Programm löschen
-                $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_ripening_programs` WHERE `id` = '$ripening_program_id'");
+                $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_ripening_programs` WHERE `id` = " . intval($ripening_program_id));
                 if ($database->is_error()) {
                     $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id.'&section_id='.$section_id);
                     exit();
@@ -338,7 +342,7 @@ if ($query_setting->numRows() > 0) {
 // NEU: Wenn das Reifeprogramm-Feature aktiv ist und wir ein bestehendes Rezept bearbeiten
 if ($ripening_feature_enabled && $recipe_id > 0) {
     // 2. NEU: Laden bestehender Reifungsprogramm-Daten
-    $query_program = $database->query("SELECT id, name, description FROM `".TABLE_PREFIX."mod_reifebuch_ripening_programs` WHERE `recipe_id` = '$recipe_id'");
+    $query_program = $database->query("SELECT id, name, description FROM `".TABLE_PREFIX."mod_reifebuch_ripening_programs` WHERE `recipe_id` = " . intval($recipe_id));
     if ($query_program->numRows() > 0) {
         $ripening_program_data = $query_program->fetchRow();
         $ripening_program['program_id'] = $ripening_program_data['id'];
@@ -367,6 +371,7 @@ if ($ripening_feature_enabled && $recipe_id > 0) {
         <a href="<?= ADMIN_URL.'/pages/modify.php?page_id='.$_GET['page_id'].'&module=mod_reifebuch&action=list' ?>" class="back-link" title="Zurück zur Rezeptliste">Zurück zur Liste</a>
     </h2>
     <form method="post" action="">
+        <?php echo $admin->getFTAN(); ?>
         <input type="hidden" name="recipe_id" value="<?= $recipe_id ?>">
 
         <fieldset>

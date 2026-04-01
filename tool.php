@@ -5,9 +5,7 @@
  * Licensed under GPL v2 - see LICENSE file for details.
  */
 
-if (!defined('WB_PATH')) {
-    die(header('Location: ../../index.php'));
-}
+defined('WB_PATH') or die(header('Location: ../../index.php'));
 
 $action = isset($_GET['action']) ? $_GET['action'] : 'categories_list';
 $module_admin_base_path = WB_PATH.'/modules/mod_reifebuch/admin/';

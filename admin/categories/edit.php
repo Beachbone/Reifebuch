@@ -27,7 +27,7 @@
  * @link       https://www.gnu.org/licenses/gpl-2.0.html
  */
 
-if (!defined('WB_PATH')) die(header('Location: ../../../../index.php'));
+defined('WB_PATH') or die(header('Location: ../../../../index.php'));
 
 // Validate category ID
 $category_id = isset($_GET['id']) ? intval($_GET['id']) : 0;
@@ -44,6 +44,10 @@ $old_sort_order = $category_data_before_post['sort_order'];
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    if (!$admin->checkFTAN()) {
+        $admin->print_error('Ungültiges Sicherheitstoken!');
+        exit;
+    }
     $name = $admin->get_post_escaped('name');
     $new_parent_id_from_form = !empty($_POST['parent_id']) ? intval($_POST['parent_id']) : 0;
     $new_sort_order = intval($_POST['sort_order']);
@@ -128,7 +132,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $database->query("
         UPDATE `".TABLE_PREFIX."mod_reifebuch_categories`
         SET name = '$name',
-            parent_id = ".($new_target_parent_id_db ?: 'NULL').",
+            parent_id = ".($new_target_parent_id_db !== NULL ? intval($new_target_parent_id_db) : 'NULL').",
             sort_order = $new_sort_order,
             image_path = ".($image_path ? "'$image_path'" : "NULL")."
         WHERE id = $category_id
@@ -189,6 +193,7 @@ while($row = $result_parents->fetchRow()){
 <div class="reifebuch-admin-form">
     <h2>Kategorie bearbeiten: <?= $name ?></h2>
     <form method="post" action="<?= ADMIN_URL ?>/admintools/tool.php?tool=mod_reifebuch&action=categories_edit&id=<?= $category_id ?>">
+        <?php echo $admin->getFTAN(); ?>
     <div id="imageBrowserModal">
         <div class="image-browser-modal-content">
             <span class="close-image-browser-modal" id="closeImageBrowserModal">&times;</span>

@@ -1,8 +1,12 @@
 <?php
-if (!defined('WB_PATH')) die(header('Location: ../../../../index.php'));
+defined('WB_PATH') or die(header('Location: ../../../../index.php'));
 
 // Formularverarbeitung
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    if (!$admin->checkFTAN()) {
+        $admin->print_error('Ungültiges Sicherheitstoken!');
+        exit;
+    }
     $name = $admin->get_post_escaped('name');
     // Die parent_id wird aus dem Formular gelesen, 0 bedeutet keine übergeordnete Kategorie
     $parent_id_from_form = intval($_POST['parent_id'] ?? 0);
@@ -25,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     // Datenbank-Insert
     $insert_query = "INSERT INTO `".TABLE_PREFIX."mod_reifebuch_categories` SET "
                   . "name = '$name', "
-                  . "parent_id = ".($target_parent_id ? "'$target_parent_id'" : "NULL").", "
+                  . "parent_id = ".($target_parent_id ? intval($target_parent_id) : "NULL").", "
                   . "sort_order = $new_sort_order, "
                   . "image_path = ".($image_path ? "'$image_path'" : "NULL").""; // Bildpfad hier einfügen
     
@@ -65,6 +69,7 @@ $available_parents = getCategoriesAsTreeForSelect($database, TABLE_PREFIX, NULL,
 <div class="category-form">
     <h2>Neue Kategorie hinzufügen</h2>
     <form action="<?= ADMIN_URL ?>/admintools/tool.php?tool=mod_reifebuch&action=categories_add" method="post">
+        <?php echo $admin->getFTAN(); ?>
     <div id="imageBrowserModal">
 	    <div class="image-browser-modal-content">
 	        <span class="close-image-browser-modal" id="closeImageBrowserModal">&times;</span>

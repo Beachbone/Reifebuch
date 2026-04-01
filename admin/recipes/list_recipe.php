@@ -1,5 +1,5 @@
 <?php
-if (!defined('WB_PATH')) die(header('Location: ../../index.php'));
+defined('WB_PATH') or die(header('Location: ../../index.php'));
 
 echo '<h2>Alle Rezepte nach Kategorien</h2>';
 
@@ -144,13 +144,13 @@ if ($admin->is_authenticated() && $admin->get_permission('admintools') == true) 
 
 //Anzeige der Dokumentation
 echo '<div class="view-docs-button-container">';
-echo '<div><a href="'.ADMIN_URL.'/pages/modify.php?page_id='.$_GET['page_id'].'&module=mod_reifebuch&action=view_docs" class="view-docs-button">Dokumentation</a></div>';
+echo '<div><a href="'.ADMIN_URL.'/pages/modify.php?page_id='.intval($_GET['page_id']).'&module=mod_reifebuch&action=view_docs" class="view-docs-button">Dokumentation</a></div>';
 echo '</div>';
 
 
 // Button "Neues Rezept hinzufügen" VOR dem Akkordeon
 echo '<div class="add-recipe-button-container">';
-echo '<a href="'.ADMIN_URL.'/pages/modify.php?page_id='.$_GET['page_id'].'&module=mod_reifebuch&action=edit" class="add-recipe-button">Neues Rezept hinzufügen</a>';
+echo '<a href="'.ADMIN_URL.'/pages/modify.php?page_id='.intval($_GET['page_id']).'&module=mod_reifebuch&action=edit" class="add-recipe-button">Neues Rezept hinzufügen</a>';
 echo '</div>';
 
 
@@ -158,7 +158,7 @@ echo '</div>';
 echo '<div class="reifebuch-accordion">';
 
 if (!empty($category_tree)) {
-    displayCategoriesAndRecipes($category_tree, $recipes_by_category, $database, $_GET['page_id'], 0, ''); // Initialer Aufruf mit leerem Präfix
+    displayCategoriesAndRecipes($category_tree, $recipes_by_category, $database, intval($_GET['page_id']), 0, ''); // Initialer Aufruf mit leerem Präfix
 } else {
     echo '<p>Es sind noch keine Kategorien vorhanden.</p>';
 }
@@ -167,7 +167,7 @@ echo '</div>'; // Ende reifebuch-accordion
 
 // Button "Neues Rezept hinzufügen" NACH dem Akkordeon
 echo '<div class="add-recipe-button-container">';
-echo '<a href="'.ADMIN_URL.'/pages/modify.php?page_id='.$_GET['page_id'].'&module=mod_reifebuch&action=edit" class="add-recipe-button">Neues Rezept hinzufügen</a>';
+echo '<a href="'.ADMIN_URL.'/pages/modify.php?page_id='.intval($_GET['page_id']).'&module=mod_reifebuch&action=edit" class="add-recipe-button">Neues Rezept hinzufügen</a>';
 echo '</div>';
 ?>
 <link rel="stylesheet" href="<?= WB_URL ?>/modules/mod_reifebuch/admin/css/list_recipe_styles.css">

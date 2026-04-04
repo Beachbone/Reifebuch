@@ -17,22 +17,27 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $prep_time = intval($_POST['prep_time']);
     $cook_time = intval($_POST['cook_time']);
     $servings = intval($_POST['servings']);
-    $image_path = $admin->get_post_escaped('image_path'); // NEU: Bildpfad sichern
-    
+    $image_path = $admin->get_post_escaped('image_path');
+    $source_url_raw = trim($_POST['source_url'] ?? '');
+    $source_url = (!empty($source_url_raw) && preg_match('#^https?://#i', $source_url_raw))
+        ? $database->escapeString($source_url_raw)
+        : '';
+
     // Rezept speichern/updaten
     if ($is_edit) {
         $database->query("
-			UPDATE `".TABLE_PREFIX."mod_reifebuch_recipes`
-	        SET title = '$title', description = '$description',
-	            prep_time = $prep_time, cook_time = $cook_time, servings = $servings,
-	            image = ".($image_path ? "'$image_path'" : "NULL")." /* NEU: Bildpfad aktualisieren */
-	        WHERE id = $recipe_id
+            UPDATE `".TABLE_PREFIX."mod_reifebuch_recipes`
+            SET title = '$title', description = '$description',
+                prep_time = $prep_time, cook_time = $cook_time, servings = $servings,
+                image = ".($image_path ? "'$image_path'" : "NULL").",
+                source_url = ".($source_url ? "'$source_url'" : "NULL")."
+            WHERE id = $recipe_id
         ");
     } else {
         $database->query("
             INSERT INTO `".TABLE_PREFIX."mod_reifebuch_recipes`
-            (title, description, prep_time, cook_time, servings)
-            VALUES ('$title', '$description', $prep_time, $cook_time, $servings)
+            (title, description, prep_time, cook_time, servings, source_url)
+            VALUES ('$title', '$description', $prep_time, $cook_time, $servings, ".($source_url ? "'$source_url'" : "NULL").")
         ");
         $recipe_id = $database->getLastInsertId(); // ID des neuen Rezepts für Kategorien, Zutaten, Schritte
     }
@@ -138,7 +143,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $database->query("
                     UPDATE `".TABLE_PREFIX."mod_reifebuch_ripening_programs`
                     SET `name` = '$ripening_program_name', `description` = '$ripening_program_description'
-                    WHERE `id` = " . intval($ripening_program_id) . " AND `recipe_id` = " . intval($recipe_id)
+                    WHERE `id` = " . intval($ripening_program_id) . " AND `recipe_id` = " . intval($recipe_id) . "
                 ");
                 if ($database->is_error()) {
                     $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id.'&section_id='.$section_id);
@@ -246,7 +251,8 @@ if ($is_edit) {
     $result = $database->query("SELECT * FROM `".TABLE_PREFIX."mod_reifebuch_recipes` WHERE id = $recipe_id");
     if ($result->numRows() > 0) {
         $recipe = $result->fetchRow();
-		$image_path = $recipe['image'] ?? ''; // NEU: Bildpfad aus DB laden
+        $image_path = $recipe['image']      ?? '';
+        $source_url = $recipe['source_url'] ?? '';
     } else {
         $admin->print_error('Rezept nicht gefunden!');
         exit;
@@ -364,190 +370,253 @@ if ($ripening_feature_enabled && $recipe_id > 0) {
     }
 }
 ?>
+<link rel="stylesheet" href="<?= WB_URL ?>/modules/mod_reifebuch/admin/css/admin_page_styles.css">
+<link rel="stylesheet" href="<?= WB_URL ?>/modules/mod_reifebuch/admin/css/image_browser_modal.css">
+<link rel="stylesheet" href="<?= WB_URL ?>/modules/mod_reifebuch/admin/css/edit_recipe_styles.css">
 
-<div class="reifebuch-form-container">
-    <h2 class="form-title">
-        <?= $is_edit ? 'Rezept bearbeiten' : 'Neues Rezept hinzufügen' ?>
-        <a href="<?= ADMIN_URL.'/pages/modify.php?page_id='.$_GET['page_id'].'&module=mod_reifebuch&action=list' ?>" class="back-link" title="Zurück zur Rezeptliste">Zurück zur Liste</a>
-    </h2>
+<!-- Image-Browser-Modal -->
+<div id="imageBrowserModal">
+    <div class="image-browser-modal-content">
+        <span class="close-image-browser-modal" id="closeImageBrowserModal">&times;</span>
+        <h2>Bilder auswählen</h2>
+        <div id="imageBrowserContent"></div>
+        <div class="image-browser-modal-footer">
+            <button type="button" class="cancel-btn" id="cancelImageBrowser">Abbrechen</button>
+        </div>
+    </div>
+</div>
+
+<div class="sz-wrap">
     <form method="post" action="">
         <?php echo $admin->getFTAN(); ?>
         <input type="hidden" name="recipe_id" value="<?= $recipe_id ?>">
 
-        <fieldset>
-            <legend>Allgemeine Informationen</legend>
-            <div class="form-group">
-                <label for="title">Titel:</label>
-                <input type="text" id="title" name="title" value="<?= htmlspecialchars($recipe['title'] ?? '') ?>" required>
-            </div>
-            <div class="form-group">
-                <label for="description">Beschreibung:</label>
-                <textarea id="description" name="description" rows="5"><?= htmlspecialchars($recipe['description'] ?? '') ?></textarea>
-            </div>
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="prep_time">Vorbereitungszeit (Minuten):</label>
-                    <input type="number" id="prep_time" name="prep_time" value="<?= $recipe['prep_time'] ?? 0 ?>">
+        <div class="sz-stack">
+
+            <!-- Allgemeine Informationen -->
+            <div class="sz-card-inner">
+                <div class="sz-section-title">
+                    <i class="fa fa-info-circle"></i>
+                    <?= $is_edit ? 'Rezept bearbeiten' : 'Neues Rezept hinzufügen' ?>
                 </div>
-                <div class="form-group">
-                    <label for="cook_time">Koch-/Garzeit (Minuten):</label>
-                    <input type="number" id="cook_time" name="cook_time" value="<?= $recipe['cook_time'] ?? 0 ?>">
-                </div>
-                <div class="form-group">
-                    <label for="servings">Portionen:</label>
-                    <input type="number" id="servings" name="servings" value="<?= $recipe['servings'] ?? 4 ?>">
-                </div>
-            </div>
-        </fieldset>
-        <fieldset>
-            <legend>Rezeptbild</legend>
-            <div id="imageBrowserModal">
-                <div class="image-browser-modal-content">
-                    <span class="close-image-browser-modal" id="closeImageBrowserModal">&times;</span>
-                    <h2>Bilder auswählen</h2>
-                    <div id="imageBrowserContent">
+                <div class="sz-stack" style="margin-top:14px">
+                    <div class="sz-field">
+                        <label for="title">Titel</label>
+                        <div class="sz-input-wrap">
+                            <input type="text" id="title" name="title" value="<?= htmlspecialchars($recipe['title'] ?? '') ?>" required>
+                        </div>
                     </div>
-                    <div class="image-browser-modal-footer">
-                        <button type="button" class="cancel-btn" id="cancelImageBrowser">Abbrechen</button>
+                    <div class="sz-field">
+                        <label for="description">Beschreibung</label>
+                        <div class="sz-input-wrap">
+                            <textarea id="description" name="description" rows="4"><?= htmlspecialchars($recipe['description'] ?? '') ?></textarea>
+                        </div>
+                    </div>
+                    <div class="sz-field">
+                        <label for="source_url">Quelle (URL) <span class="sz-hint" style="font-size:11px">(optional)</span></label>
+                        <div class="sz-input-wrap">
+                            <input type="url" id="source_url" name="source_url"
+                                   value="<?= htmlspecialchars($source_url ?? '') ?>"
+                                   placeholder="https://…">
+                        </div>
+                    </div>
+                    <div class="rb-form-row">
+                        <div class="sz-field">
+                            <label for="prep_time">Vorbereitung (Min.)</label>
+                            <div class="sz-input-wrap">
+                                <input type="number" id="prep_time" name="prep_time" value="<?= $recipe['prep_time'] ?? 0 ?>">
+                            </div>
+                        </div>
+                        <div class="sz-field">
+                            <label for="cook_time">Koch-/Garzeit (Min.)</label>
+                            <div class="sz-input-wrap">
+                                <input type="number" id="cook_time" name="cook_time" value="<?= $recipe['cook_time'] ?? 0 ?>">
+                            </div>
+                        </div>
+                        <div class="sz-field">
+                            <label for="servings">Portionen</label>
+                            <div class="sz-input-wrap">
+                                <input type="number" id="servings" name="servings" value="<?= $recipe['servings'] ?? 4 ?>">
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
-            <div class="form-group">
-                <label for="image_path">Rezeptbild:</label>
-                <div class="image-path-input-group">
-                    <input type="text" id="image_path" name="image_path" value="<?= htmlspecialchars($image_path ?? ''); ?>" readonly>
-                    <button type="button" id="browse_image_btn" class="button">Durchsuchen</button>
-                    <button type="button" id="remove_image_btn" class="button alt-button">Bild entfernen</button>
+
+            <!-- Rezeptbild -->
+            <div class="sz-card-inner">
+                <div class="sz-section-title">
+                    <i class="fa fa-picture-o"></i> Rezeptbild
                 </div>
-                <div id="image_preview">
-                    <?php if (!empty($image_path)): ?>
-                        <img id="imagePreview" src="<?= htmlspecialchars($image_path); ?>">
+                <div class="sz-field" style="margin-top:14px">
+                    <label for="image_path">Bild <span class="sz-hint" style="font-size:11px">(optional)</span></label>
+                    <div class="sz-img-row">
+                        <div class="sz-input-wrap">
+                            <input type="text" id="image_path" name="image_path" value="<?= htmlspecialchars($image_path ?? '') ?>" readonly placeholder="Kein Bild ausgewählt">
+                        </div>
+                        <button type="button" id="browse_image_btn" class="sz-img-btn">
+                            <i class="fa fa-folder-open-o"></i> Durchsuchen
+                        </button>
+                        <button type="button" id="remove_image_btn" class="sz-img-btn sz-img-btn-remove">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                    <div id="image_preview">
+                        <?php if (!empty($image_path)): ?>
+                            <img id="imagePreview" src="<?= htmlspecialchars($image_path) ?>">
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kategorie -->
+            <div class="sz-card-inner">
+                <div class="sz-section-title">
+                    <i class="fa fa-tag"></i> Kategorie
+                </div>
+                <div class="sz-field" style="margin-top:14px">
+                    <label for="category_id">Kategorie auswählen</label>
+                    <select name="category_id" id="category_id" required>
+                        <option value="">Bitte eine Kategorie auswählen</option>
+                        <?php foreach ($categories_hierarchical as $main_cat_id => $main_cat_data): ?>
+                            <?php if (empty($main_cat_data['subcategories'])): ?>
+                                <option value="<?= htmlspecialchars($main_cat_id) ?>"
+                                        <?= ($assigned_category_id == $main_cat_id) ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($main_cat_data['name']) ?>
+                                </option>
+                            <?php else: ?>
+                            <optgroup label="<?= htmlspecialchars($main_cat_data['name']) ?>">
+                                <?php foreach ($main_cat_data['subcategories'] as $sub_cat): ?>
+                                    <option value="<?= htmlspecialchars($sub_cat['id']) ?>"
+                                            <?= ($assigned_category_id == $sub_cat['id']) ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($sub_cat['name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Zutaten -->
+            <div class="sz-card-inner">
+                <div class="sz-section-title">
+                    <i class="fa fa-list-ul"></i> Zutaten
+                </div>
+                <div id="ingredients-container" style="margin-top:14px">
+                    <?php if (!empty($assigned_ingredients)): ?>
+                        <?php foreach ($assigned_ingredients as $index => $ingredient): ?>
+                            <div class="ingredient-item">
+                                <div class="form-row">
+                                    <div class="form-group" style="flex: 0 0 15%;">
+                                        <label>Menge</label>
+                                        <input type="number" step="0.01" name="ingredients[<?= $index ?>][amount]" value="<?= htmlspecialchars($ingredient['amount']) ?>">
+                                    </div>
+                                    <div class="form-group" style="flex: 0 0 15%;">
+                                        <label>Einheit</label>
+                                        <input type="text" list="unit-suggestions" name="ingredients[<?= $index ?>][unit]" value="<?= htmlspecialchars($ingredient['unit']) ?>" placeholder="g, ml, Stück …">
+                                    </div>
+                                    <div class="form-group" style="flex: 1;">
+                                        <label>Zutat</label>
+                                        <input type="text" name="ingredients[<?= $index ?>][name]" value="<?= htmlspecialchars($ingredient['ingredient_name']) ?>" required>
+                                    </div>
+                                    <div class="form-group" style="flex: 1;">
+                                        <label>Notizen</label>
+                                        <input type="text" name="ingredients[<?= $index ?>][notes]" value="<?= htmlspecialchars($ingredient['notes']) ?>">
+                                    </div>
+                                    <div class="form-group remove-button-group">
+                                        <button type="button" class="remove-item-btn"><i class="fa fa-times"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
                     <?php endif; ?>
                 </div>
-                <p class="hint">Optional: Ein Bild für dieses Rezept. Klicke auf "Durchsuchen", um ein Bild auszuwählen.</p>
+                <button type="button" id="add-ingredient-btn" class="rb-add-btn">
+                    <i class="fa fa-plus"></i> Zutat hinzufügen
+                </button>
             </div>
-        </fieldset>
-        <fieldset>
-            <legend>Kategorie</legend>
-            <div class="form-group">
-                <label for="category_id">Kategorie auswählen:</label>
-                <select name="category_id" id="category_id" required>
-                    <option value="">Bitte eine Unterkategorie auswählen</option>
-                    <?php foreach ($categories_hierarchical as $main_cat_id => $main_cat_data): ?>
-                        <?php if (empty($main_cat_data['subcategories'])): continue; endif; ?>
-                        <optgroup label="<?= htmlspecialchars($main_cat_data['name']) ?>">
-                            <?php foreach ($main_cat_data['subcategories'] as $sub_cat): ?>
-                                <option value="<?= htmlspecialchars($sub_cat['id']) ?>"
-                                        <?= ($assigned_category_id == $sub_cat['id']) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($sub_cat['name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </optgroup>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-        </fieldset>
 
-        <fieldset>
-            <legend>Zutaten</legend>
-            <div id="ingredients-container">
-                <?php if (!empty($assigned_ingredients)): ?>
-                    <?php foreach ($assigned_ingredients as $index => $ingredient): ?>
-                        <div class="ingredient-item">
-                            <div class="form-row">
-                                <div class="form-group" style="flex: 0 0 15%;">
-                                    <label>Menge:</label>
-                                    <input type="number" step="0.01" name="ingredients[<?= $index ?>][amount]" value="<?= htmlspecialchars($ingredient['amount']) ?>">
-                                </div>
-                                <div class="form-group" style="flex: 0 0 15%;">
-                                    <label>Einheit:</label>
-                                    <input type="text" list="unit-suggestions" name="ingredients[<?= $index ?>][unit]" value="<?= htmlspecialchars($ingredient['unit']) ?>" placeholder="z.B. g, ml, Stück">
-                                </div>
-                                <div class="form-group" style="flex: 1;">
-                                    <label>Zutat:</label>
-                                    <input type="text" name="ingredients[<?= $index ?>][name]" value="<?= htmlspecialchars($ingredient['ingredient_name']) ?>" required>
-                                </div>
-                                <div class="form-group" style="flex: 1;">
-                                    <label>Notizen (optional):</label>
-                                    <input type="text" name="ingredients[<?= $index ?>][notes]" value="<?= htmlspecialchars($ingredient['notes']) ?>">
+            <datalist id="unit-suggestions">
+                <?php foreach ($known_units as $unit): ?>
+                    <option value="<?= htmlspecialchars($unit) ?>">
+                <?php endforeach; ?>
+            </datalist>
+            <datalist id="reifebuch-mode-suggestions">
+                <option value="1">Vollregelung</option>
+                <option value="2">nur Temperatur</option>
+            </datalist>
+
+            <!-- Zubereitungsschritte -->
+            <div class="sz-card-inner">
+                <div class="sz-section-title">
+                    <i class="fa fa-list-ol"></i> Zubereitungsschritte
+                </div>
+                <div id="steps-container" style="margin-top:14px">
+                    <?php if (!empty($assigned_steps)): ?>
+                        <?php foreach ($assigned_steps as $index => $step): ?>
+                            <div class="step-item">
+                                <div class="form-group">
+                                    <label>Schritt <?= $index + 1 ?></label>
+                                    <textarea name="steps[<?= $index ?>]" rows="3"><?= htmlspecialchars($step) ?></textarea>
                                 </div>
                                 <div class="form-group remove-button-group">
-                                    <button type="button" class="remove-item-btn">Entfernen</button>
+                                    <button type="button" class="remove-item-btn"><i class="fa fa-times"></i></button>
                                 </div>
                             </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+                <button type="button" id="add-step-btn" class="rb-add-btn">
+                    <i class="fa fa-plus"></i> Schritt hinzufügen
+                </button>
+            </div>
+
+            <!-- Reifeprogramm -->
+            <?php if ($ripening_feature_enabled): ?>
+            <div class="sz-card-inner rb-ripening-card">
+                <div class="reifebuch-ripening-section">
+                    <h3 class="reifebuch-accordion-header">
+                        <input type="checkbox" id="reifebuch-enableRipeningProgram" name="reifebuch_enable_ripening_program" value="1"
+                               <?php if ($ripening_program_linked_to_recipe) echo 'checked="checked"'; ?>>
+                        <label for="reifebuch-enableRipeningProgram">Reifeprogramm verknüpfen</label>
+                        <span class="reifebuch-accordion-icon"></span>
+                    </h3>
+                    <div id="reifebuch-ripeningProgramDetails" class="reifebuch-accordion-content"
+                         <?php if (!$ripening_program_linked_to_recipe) echo 'style="display:none"'; ?>>
+                        <input type="hidden" id="reifebuch-ripeningProgramId" name="reifebuch_ripening_program_id" value="<?= $ripening_program['program_id'] ?>">
+                        <div class="reifebuch-form-group">
+                            <label for="reifebuch-ripeningProgramName">Name des Reifeprogramms</label>
+                            <input type="text" id="reifebuch-ripeningProgramName" name="reifebuch_ripening_program_name" value="<?= htmlspecialchars($ripening_program['name']) ?>">
                         </div>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </div>
-            <button type="button" id="add-ingredient-btn" class="add-item-btn">Zutat hinzufügen</button>
-        </fieldset>
-
-        <datalist id="unit-suggestions">
-            <?php foreach ($known_units as $unit): ?>
-                <option value="<?= htmlspecialchars($unit) ?>">
-            <?php endforeach; ?>
-        </datalist>
-        <datalist id="reifebuch-mode-suggestions">
-            <option value="1">Vollregelung</option>
-            <option value="2">nur Temperatur</option>
-		</datalist>
-
-        <fieldset>
-            <legend>Zubereitungsschritte</legend>
-            <div id="steps-container">
-                <?php if (!empty($assigned_steps)): ?>
-                    <?php foreach ($assigned_steps as $index => $step): ?>
-                        <div class="step-item">
-                            <div class="form-group">
-                                <label>Schritt <?= $index + 1 ?>:</label>
-                                <textarea name="steps[<?= $index ?>]" rows="3"><?= htmlspecialchars($step) ?></textarea>
-                            </div>
-                            <div class="form-group remove-button-group" style="margin-left: auto; align-self: flex-end;">
-                                <button type="button" class="remove-item-btn">Entfernen</button>
-                            </div>
+                        <div class="reifebuch-form-group">
+                            <label for="reifebuch-ripeningProgramDescription">Beschreibung</label>
+                            <textarea id="reifebuch-ripeningProgramDescription" name="reifebuch_ripening_program_description" rows="4"><?= htmlspecialchars($ripening_program['description']) ?></textarea>
                         </div>
-                    <?php endforeach; ?>
-                <?php endif; ?>
+                        <h4>Reifungsschritte</h4>
+                        <div id="reifebuch-ripeningProgramStepsList"></div>
+                        <button type="button" id="reifebuch-addRipeningStepBtn" class="rb-add-btn">
+                            <i class="fa fa-plus"></i> Schritt hinzufügen
+                        </button>
+                    </div>
+                </div>
             </div>
-            <button type="button" id="add-step-btn" class="add-item-btn">Schritt hinzufügen</button>
-        </fieldset>
+            <?php endif; ?>
 
-
- <?php if ($ripening_feature_enabled): // Ganzer Block nur, wenn Feature aktiv ?>
-	    <div class="reifebuch-ripening-section">
-        <h3 class="reifebuch-accordion-header">
-            <input type="checkbox" id="reifebuch-enableRipeningProgram" name="reifebuch_enable_ripening_program" value="1"
-                   <?php if ($ripening_program_linked_to_recipe) echo 'checked="checked"'; ?>>
-            <label for="reifebuch-enableRipeningProgram">Dieses Rezept hat ein Reifungsprogramm</label>
-            <span class="reifebuch-accordion-icon"></span>
-        </h3>
-
-        <div id="reifebuch-ripeningProgramDetails" class="reifebuch-accordion-content"
-             <?php if (!$ripening_program_linked_to_recipe) echo 'style="display: none;"'; ?>>
-
-            <input type="hidden" id="reifebuch-ripeningProgramId" name="reifebuch_ripening_program_id" value="<?php echo $ripening_program['program_id']; ?>">
-
-            <div class="reifebuch-form-group">
-                <label for="reifebuch-ripeningProgramName">Name des Reifungsprogramms:</label>
-                <input type="text" id="reifebuch-ripeningProgramName" name="reifebuch_ripening_program_name" value="<?php echo htmlspecialchars($ripening_program['name']); ?>">
+            <!-- Aktionen -->
+            <div class="rb-form-actions">
+                <button type="submit" name="save_only" class="sz-save-btn">
+                    <i class="fa fa-floppy-o"></i> Speichern
+                </button>
+                <button type="submit" name="save_and_back" class="sz-save-btn rb-btn-secondary">
+                    <i class="fa fa-check"></i> Speichern + zurück
+                </button>
             </div>
-            
-            <div class="reifebuch-form-group">
-                <label for="reifebuch-ripeningProgramDescription">Beschreibung des Programms:</label>
-                <textarea id="reifebuch-ripeningProgramDescription" name="reifebuch_ripening_program_description" rows="5"><?php echo htmlspecialchars($ripening_program['description']); ?></textarea>
-            </div>
+            <a href="<?= ADMIN_URL.'/pages/modify.php?page_id='.intval($_GET['page_id']).'&module=mod_reifebuch' ?>" class="sz-back-link">
+                <i class="fa fa-arrow-left"></i> Abbrechen
+            </a>
 
-            <h4>Reifungsschritte:</h4>
-            <div id="reifebuch-ripeningProgramStepsList">
-            </div>
-            <button type="button" id="reifebuch-addRipeningStepBtn" class="reifebuch-action-btn reifebuch-add-step-btn">Schritt hinzufügen</button>
-        </div>
-    </div>
-    <?php endif; // Ende des Blocks für das Reifeprogramm-Feature ?>
-		 <div class="form-actions">
-            <button type="submit" name="save_only" class="save-btn">Speichern</button>
-            <button type="submit" name="save_and_back" class="save-btn">Speichern + zurück</button>
-            <a href="<?= ADMIN_URL.'/pages/modify.php?page_id='.$_GET['page_id'].'&module=mod_reifebuch' ?>" class="cancel-btn">Abbrechen</a>
         </div>
     </form>
 </div>
@@ -559,36 +628,35 @@ document.addEventListener('DOMContentLoaded', function() {
     const addIngredientBtn = document.getElementById('add-ingredient-btn');
 
     function addIngredientField() {
-        const index = ingredientsContainer.children.length; // Index basiert auf aktueller Anzahl der Felder
+        const index = ingredientsContainer.children.length;
         const div = document.createElement('div');
         div.classList.add('ingredient-item');
         div.innerHTML = `
             <div class="form-row">
                 <div class="form-group" style="flex: 0 0 15%;">
-                    <label>Menge:</label>
+                    <label>Menge</label>
                     <input type="number" step="0.01" name="ingredients[${index}][amount]" value="">
                 </div>
                 <div class="form-group" style="flex: 0 0 15%;">
-                    <label>Einheit:</label>
-                    <input type="text" list="unit-suggestions" name="ingredients[${index}][unit]" value="" placeholder="z.B. g, ml, Stück">
+                    <label>Einheit</label>
+                    <input type="text" list="unit-suggestions" name="ingredients[${index}][unit]" value="" placeholder="g, ml, Stück …">
                 </div>
                 <div class="form-group" style="flex: 1;">
-                    <label>Zutat:</label>
+                    <label>Zutat</label>
                     <input type="text" name="ingredients[${index}][name]" value="" required>
                 </div>
                 <div class="form-group" style="flex: 1;">
-                    <label>Notizen (optional):</label>
+                    <label>Notizen</label>
                     <input type="text" name="ingredients[${index}][notes]" value="">
                 </div>
                 <div class="form-group remove-button-group">
-                    <button type="button" class="remove-item-btn">Entfernen</button>
+                    <button type="button" class="remove-item-btn"><i class="fa fa-times"></i></button>
                 </div>
             </div>
         `;
         ingredientsContainer.appendChild(div);
     }
-    
-    // Initiales Hinzufügen eines leeren Zutatenfeldes, wenn keine zugewiesenen Zutaten vorhanden sind
+
     if (ingredientsContainer.children.length === 0) {
         addIngredientField();
     }
@@ -598,13 +666,12 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     ingredientsContainer.addEventListener('click', function(e) {
-        if (e.target.classList.contains('remove-item-btn')) {
+        if (e.target.classList.contains('remove-item-btn') || e.target.closest('.remove-item-btn')) {
             const itemToRemove = e.target.closest('.ingredient-item');
             if (ingredientsContainer.children.length > 1) {
                 itemToRemove.remove();
                 updateFieldNames(ingredientsContainer, 'ingredients', '.ingredient-item');
             } else if (ingredientsContainer.children.length === 1) {
-                // Nur leeren, wenn es das einzige Feld ist
                 itemToRemove.querySelectorAll('input').forEach(input => input.value = '');
             }
         }
@@ -620,11 +687,11 @@ document.addEventListener('DOMContentLoaded', function() {
         div.classList.add('step-item');
         div.innerHTML = `
             <div class="form-group">
-                <label>Schritt ${index + 1}:</label>
+                <label>Schritt ${index + 1}</label>
                 <textarea name="steps[${index}]" rows="3"></textarea>
             </div>
-            <div class="form-group remove-button-group" style="margin-left: auto; align-self: flex-end;">
-                <button type="button" class="remove-item-btn">Entfernen</button>
+            <div class="form-group remove-button-group">
+                <button type="button" class="remove-item-btn"><i class="fa fa-times"></i></button>
             </div>
         `;
         stepsContainer.appendChild(div);
@@ -639,7 +706,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     stepsContainer.addEventListener('click', function(e) {
-        if (e.target.classList.contains('remove-item-btn')) {
+        if (e.target.classList.contains('remove-item-btn') || e.target.closest('.remove-item-btn')) {
             const itemToRemove = e.target.closest('.step-item');
             if (stepsContainer.children.length > 1) {
                 itemToRemove.remove();
@@ -650,7 +717,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Hilfsfunktion zur Aktualisierung der Feldnamen und Labels nach dem Entfernen
     function updateFieldNames(container, baseName, selector) {
         const items = container.querySelectorAll(selector);
         items.forEach((item, index) => {
@@ -661,28 +727,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 item.querySelector('input[name*="[notes]"]').name = `ingredients[${index}][notes]`;
             } else if (baseName === 'steps') {
                 const label = item.querySelector('label');
-                if (label) {
-                    label.textContent = `Schritt ${index + 1}:`;
-                }
+                if (label) label.textContent = `Schritt ${index + 1}`;
                 const textarea = item.querySelector('textarea');
-                if (textarea) {
-                    textarea.name = `steps[${index}]`;
-                }
+                if (textarea) textarea.name = `steps[${index}]`;
             }
         });
     }
 });
 </script>
-<link rel="stylesheet" href="<?= WB_URL ?>/modules/mod_reifebuch/admin/css/admin_page_styles.css">
-<link rel="stylesheet" href="<?= WB_URL ?>/modules/mod_reifebuch/admin/css/image_browser_modal.css">
-<link rel="stylesheet" href="<?= WB_URL ?>/modules/mod_reifebuch/admin/css/edit_recipe_styles.css">
 
 <script>
-    // Globale JavaScript-Variable für die WB_URL
     const WB_URL_JS = '<?= WB_URL ?>';
-	// Daten für die Reifungsschritte, direkt in PHP in JavaScript-Variable übergeben
-    // Dadurch kann reifebuch_edit_ripening.js darauf zugreifen.
     const reifebuch_initial_ripening_steps = <?php echo json_encode($ripening_program['steps']); ?>;
 </script>
 <script src="<?= WB_URL ?>/modules/mod_reifebuch/admin/js/imageBrowserHandler.js"></script>
-<script src="<?php echo WB_URL; ?>/modules/mod_reifebuch/admin/js/reifebuch_edit_ripening.js"></script>
+<script src="<?= WB_URL ?>/modules/mod_reifebuch/admin/js/reifebuch_edit_ripening.js"></script>

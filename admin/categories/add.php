@@ -4,8 +4,8 @@ defined('WB_PATH') or die(header('Location: ../../../../index.php'));
 // Formularverarbeitung
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (!$admin->checkFTAN()) {
-        $admin->print_error('Ungültiges Sicherheitstoken!');
-        exit;
+        $admin->print_error('Ungültiges Sicherheitstoken!', ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch&action=categories_list', false);
+        return;
     }
     $name = $admin->get_post_escaped('name');
     // Die parent_id wird aus dem Formular gelesen, 0 bedeutet keine übergeordnete Kategorie
@@ -16,8 +16,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $image_path = $admin->get_post_escaped('image_path'); // Bildpfad aus dem Formular
 
     if (empty($name)) {
-        $admin->print_error('Der Kategoriename darf nicht leer sein!');
-        exit;
+        $admin->print_error('Der Kategoriename darf nicht leer sein!', ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch&action=categories_add', false);
+        return;
     }
 
     // Höchste bestehende Sortierreihenfolge in der ZIEL-Kategorie ermitteln und um 1 erhöhen
@@ -34,11 +34,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                   . "image_path = ".($image_path ? "'$image_path'" : "NULL").""; // Bildpfad hier einfügen
     
     if ($database->query($insert_query)) {
-        $admin->print_success('Kategorie erfolgreich hinzugefügt!', ADMIN_URL.'/admintools/tool.php?tool=mod_reifebuch&action=categories_list');
+        $admin->print_success('Kategorie erfolgreich hinzugefügt!', ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch&action=categories_list');
     } else {
-        $admin->print_error('Fehler beim Hinzufügen der Kategorie: ' . $database->is_error());
+        $admin->print_error('Fehler beim Hinzufügen der Kategorie: ' . $database->is_error(), ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch&action=categories_add', false);
     }
-    exit;
+    return;
 }
 
 // Standardwerte für das Formular, falls es nicht per POST aufgerufen wurde
@@ -66,71 +66,91 @@ function getCategoriesAsTreeForSelect($database, $prefix, $parent_id = NULL, $le
 $available_parents = getCategoriesAsTreeForSelect($database, TABLE_PREFIX, NULL, 0, 0); // exclude_id ist 0, da es keine aktuelle Kategorie gibt
 ?>
 
-<div class="category-form">
-    <h2>Neue Kategorie hinzufügen</h2>
-    <form action="<?= ADMIN_URL ?>/admintools/tool.php?tool=mod_reifebuch&action=categories_add" method="post">
-        <?php echo $admin->getFTAN(); ?>
-    <div id="imageBrowserModal">
-	    <div class="image-browser-modal-content">
-	        <span class="close-image-browser-modal" id="closeImageBrowserModal">&times;</span>
-	        <h2>Bilder auswählen</h2>
-	        <div id="imageBrowserContent">
-	        </div>
-	        <div class="image-browser-modal-footer">
-	            <button type="button" class="cancel-btn" id="cancelImageBrowser">Abbrechen</button>
-	        </div>
-	    </div>
-	</div>
-        <div class="form-group">
-            <label for="name">Kategoriename:</label>
-            <input type="text" id="name" name="name" value="<?= htmlspecialchars($name); ?>" required>
-            <p class="hint">Gib den Namen der Kategorie ein.</p>
-        </div>
-
-        <div class="form-group">
-            <label for="parent_id">Übergeordnete Kategorie:</label>
-            <select id="parent_id" name="parent_id">
-                <option value="0">-- Keine übergeordnete Kategorie --</option>
-                <?php
-                foreach ($available_parents as $cat) {
-                    $indent = str_repeat('&nbsp;&nbsp;&nbsp;', $cat['level']); // Einrückung basierend auf der Ebene
-                    $selected = ($cat['id'] == $parent_id) ? 'selected' : '';
-                    echo '<option value="' . $cat['id'] . '" ' . $selected . '>' . $indent . htmlspecialchars($cat['name']) . '</option>';
-                }
-                ?>
-            </select>
-            <p class="hint">Wähle eine übergeordnete Kategorie, falls dies eine Unterkategorie ist.</p>
-        </div>
-
-        <div class="form-group">
-            <label for="image_path">Kategoriebild:</label>
-            <div class="image-path-input-group">
-                <input type="text" id="image_path" name="image_path" value="<?= htmlspecialchars($image_path); ?>" readonly>
-                <button type="button" id="browse_image_btn" class="button">Durchsuchen</button>
-                <button type="button" id="remove_image_btn" class="button alt-button">Bild entfernen</button>
-            </div>
-            <div id="image_preview">
-                <?php if (!empty($image_path)): ?>
-                    <img id="imagePreview" src="<?= htmlspecialchars($image_path); ?>">
-                <?php endif; ?>
-            </div>
-            <p class="hint">Optional: Ein Bild für diese Kategorie. Klicke auf "Durchsuchen", um ein Bild auszuwählen.</p>
-        </div>
-
-
-        <div class="form-actions">
-            <button type="submit" class="save-btn">Speichern</button>
-            <a href="<?= ADMIN_URL ?>/admintools/tool.php?tool=mod_reifebuch&action=categories_list" class="cancel-btn">Abbrechen</a>
-        </div>
-    </form>
-</div>
-
 <link rel="stylesheet" href="<?= WB_URL ?>/modules/mod_reifebuch/admin/css/admin_page_styles.css">
 <link rel="stylesheet" href="<?= WB_URL ?>/modules/mod_reifebuch/admin/css/image_browser_modal.css">
 
+<div class="sz-wrap">
+    <div class="sz-stack">
+        <div class="sz-card-inner">
+
+            <div class="sz-section-title">
+                <i class="fa fa-tag"></i> Neue Kategorie
+            </div>
+
+            <!-- Image-Browser-Modal (Overlay, unabhängig vom Layout) -->
+            <div id="imageBrowserModal">
+                <div class="image-browser-modal-content">
+                    <span class="close-image-browser-modal" id="closeImageBrowserModal">&times;</span>
+                    <h2>Bilder auswählen</h2>
+                    <div id="imageBrowserContent"></div>
+                    <div class="image-browser-modal-footer">
+                        <button type="button" class="cancel-btn" id="cancelImageBrowser">Abbrechen</button>
+                    </div>
+                </div>
+            </div>
+
+            <form action="<?= ADMIN_URL ?>/admintools/tool.php?tool=mod_reifebuch&action=categories_add" method="post">
+                <?php echo $admin->getFTAN(); ?>
+
+                <div class="sz-stack" style="margin-top:14px">
+
+                    <div class="sz-field">
+                        <label for="name">Kategoriename</label>
+                        <div class="sz-input-wrap">
+                            <input type="text" id="name" name="name" value="<?= htmlspecialchars($name); ?>" required placeholder="z.B. Käse, Rohwurst, …">
+                        </div>
+                    </div>
+
+                    <div class="sz-field">
+                        <label for="parent_id">Übergeordnete Kategorie</label>
+                        <select id="parent_id" name="parent_id">
+                            <option value="0">Keine (Hauptkategorie)</option>
+                            <?php
+                            foreach ($available_parents as $cat) {
+                                $indent   = str_repeat('&nbsp;&nbsp;&nbsp;', $cat['level']);
+                                $selected = ($cat['id'] == $parent_id) ? 'selected' : '';
+                                echo '<option value="' . $cat['id'] . '" ' . $selected . '>' . $indent . htmlspecialchars($cat['name']) . '</option>';
+                            }
+                            ?>
+                        </select>
+                    </div>
+
+                    <div class="sz-field">
+                        <label for="image_path">Kategoriebild <span class="sz-hint" style="font-size:11px">(optional)</span></label>
+                        <div class="sz-img-row">
+                            <div class="sz-input-wrap">
+                                <input type="text" id="image_path" name="image_path" value="<?= htmlspecialchars($image_path); ?>" readonly placeholder="Kein Bild ausgewählt">
+                            </div>
+                            <button type="button" id="browse_image_btn" class="sz-img-btn">
+                                <i class="fa fa-folder-open-o"></i> Durchsuchen
+                            </button>
+                            <button type="button" id="remove_image_btn" class="sz-img-btn sz-img-btn-remove">
+                                <i class="fa fa-times"></i>
+                            </button>
+                        </div>
+                        <div id="image_preview">
+                            <?php if (!empty($image_path)): ?>
+                                <img id="imagePreview" src="<?= htmlspecialchars($image_path); ?>">
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                </div>
+
+                <button type="submit" class="sz-save-btn">
+                    <i class="fa fa-floppy-o"></i> Speichern
+                </button>
+            </form>
+
+            <a href="<?= ADMIN_URL ?>/admintools/tool.php?tool=mod_reifebuch&action=categories_list" class="sz-back-link">
+                <i class="fa fa-arrow-left"></i> Zurück zur Übersicht
+            </a>
+
+        </div>
+    </div>
+</div>
+
 <script>
-    // Globale JavaScript-Variable für die WB_URL
-    // Dies muss VOR der Einbindung der externen JS-Datei stehen!
     const WB_URL_JS = '<?= WB_URL ?>';
 </script>
 <script src="<?= WB_URL ?>/modules/mod_reifebuch/admin/js/imageBrowserHandler.js"></script>

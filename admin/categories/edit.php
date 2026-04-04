@@ -36,8 +36,8 @@ if ($category_id < 1) die('Ungültige Kategorie-ID');
 // Load category data before POST processing to have old values
 $category_data_before_post = $database->query("SELECT parent_id, sort_order FROM `".TABLE_PREFIX."mod_reifebuch_categories` WHERE id = $category_id")->fetchRow();
 if (!$category_data_before_post) {
-    $admin->print_error('Kategorie nicht gefunden!');
-    exit;
+    $admin->print_error('Kategorie nicht gefunden!', ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch&action=categories_list', false);
+    return;
 }
 $old_parent_id_db = $category_data_before_post['parent_id'];
 $old_sort_order = $category_data_before_post['sort_order'];
@@ -45,8 +45,8 @@ $old_sort_order = $category_data_before_post['sort_order'];
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (!$admin->checkFTAN()) {
-        $admin->print_error('Ungültiges Sicherheitstoken!');
-        exit;
+        $admin->print_error('Ungültiges Sicherheitstoken!', ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch&action=categories_list', false);
+        return;
     }
     $name = $admin->get_post_escaped('name');
     $new_parent_id_from_form = !empty($_POST['parent_id']) ? intval($_POST['parent_id']) : 0;
@@ -57,13 +57,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     // Prevent circular references
     if ($new_target_parent_id_db !== NULL && $new_target_parent_id_db == $category_id) {
-        $admin->print_error('Eine Kategorie kann nicht sich selbst übergeordnet sein!');
-        exit;
+        $admin->print_error('Eine Kategorie kann nicht sich selbst übergeordnet sein!', ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch&action=categories_edit&id=' . $category_id, false);
+        return;
     }
 
     if (empty($name)) {
-        $admin->print_error('Der Kategoriename darf nicht leer sein!');
-        exit;
+        $admin->print_error('Der Kategoriename darf nicht leer sein!', ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch&action=categories_edit&id=' . $category_id, false);
+        return;
     }
 
     // Gap checking and correction for new sort_order
@@ -138,15 +138,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         WHERE id = $category_id
     ");
 
-    $admin->print_success('Kategorie aktualisiert!', ADMIN_URL.'/admintools/tool.php?tool=mod_reifebuch&action=categories_list');
-    exit;
+    $admin->print_success('Kategorie aktualisiert!', ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch&action=categories_list');
+    return;
 }
 
 // Load category data for form display
 $category = $database->query("SELECT id, name, parent_id, sort_order, image_path FROM `".TABLE_PREFIX."mod_reifebuch_categories` WHERE id = $category_id")->fetchRow();
 if (!$category) {
-    $admin->print_error('Kategorie nicht gefunden!');
-    exit;
+    $admin->print_error('Kategorie nicht gefunden!', ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch&action=categories_list', false);
+    return;
 }
 
 // Initialize form variables
@@ -190,72 +190,98 @@ while($row = $result_parents->fetchRow()){
 
 ?>
 
-<div class="reifebuch-admin-form">
-    <h2>Kategorie bearbeiten: <?= $name ?></h2>
-    <form method="post" action="<?= ADMIN_URL ?>/admintools/tool.php?tool=mod_reifebuch&action=categories_edit&id=<?= $category_id ?>">
-        <?php echo $admin->getFTAN(); ?>
-    <div id="imageBrowserModal">
-        <div class="image-browser-modal-content">
-            <span class="close-image-browser-modal" id="closeImageBrowserModal">&times;</span>
-            <h2>Bilder auswählen</h2>
-            <div id="imageBrowserContent">
-            </div>
-            <div class="image-browser-modal-footer">
-                <button type="button" class="cancel-btn" id="cancelImageBrowser">Abbrechen</button>
-            </div>
-        </div>
-    </div>
-        <div class="form-group">
-            <label for="name">Kategoriename:</label>
-            <input type="text" id="name" name="name" value="<?= $name ?>" required>
-            <p class="hint">Der Name der Kategorie.</p>
-        </div>
-
-        <div class="form-group">
-            <label for="parent_id">Übergeordnete Kategorie:</label>
-            <select id="parent_id" name="parent_id">
-                <option value="0" <?= ($parent_id === NULL) ? 'selected' : '' ?>>Keine (Hauptkategorie)</option>
-                <?php
-                foreach ($potential_parents as $parent) {
-                    if (!in_array($parent['id'], $excluded_ids)) {
-                        $selected = ($parent['id'] == $parent_id) ? 'selected' : '';
-                        echo '<option value="'.$parent['id'].'" '.$selected.'>'.htmlspecialchars($parent['name']).'</option>';
-                    }
-                }
-                ?>
-            </select>
-            <p class="hint">Wähle eine übergeordnete Kategorie, falls dies eine Unterkategorie ist.</p>
-        </div>
-
-        <div class="form-group">
-            <label for="sort_order">Sortierreihenfolge:</label>
-            <input type="number" id="sort_order" name="sort_order" value="<?= $sort_order ?>">
-            <p class="hint">Bestimmt die Reihenfolge, in der Kategorien angezeigt werden (kleinere Zahl = weiter oben).</p>
-        </div>
-
-        <div class="form-group">
-            <label for="image_path">Kategoriebild:</label>
-            <div class="image-path-input-group">
-                <input type="text" id="image_path" name="image_path" value="<?= htmlspecialchars($image_path); ?>" readonly>
-                <button type="button" id="browse_image_btn" class="button">Bilder durchsuchen</button>
-                <button type="button" id="remove_image_btn" class="button alt-button">Bild entfernen</button>
-            </div>
-            <div id="image_preview">
-                <?php if (!empty($image_path)): ?>
-                    <img id="imagePreview" src="<?= htmlspecialchars($image_path); ?>">
-                <?php endif; ?>
-            </div>
-            <p class="hint">Optional: Ein Bild für diese Kategorie. Klicke auf "Durchsuchen", um ein Bild auszuwählen.</p>
-        </div>
-
-        <div class="form-actions">
-            <button type="submit" class="save-btn">Speichern</button>
-            <a href="<?= ADMIN_URL ?>/admintools/tool.php?tool=mod_reifebuch&action=categories_list" class="cancel-btn">Abbrechen</a>
-        </div>
-    </form>
-</div>
 <link rel="stylesheet" href="<?= WB_URL ?>/modules/mod_reifebuch/admin/css/admin_page_styles.css">
 <link rel="stylesheet" href="<?= WB_URL ?>/modules/mod_reifebuch/admin/css/image_browser_modal.css">
+
+<div class="sz-wrap">
+    <div class="sz-stack">
+        <div class="sz-card-inner">
+
+            <div class="sz-section-title">
+                <i class="fa fa-pencil"></i> <?= $name ?>
+            </div>
+
+            <!-- Image-Browser-Modal (Overlay, unabhängig vom Layout) -->
+            <div id="imageBrowserModal">
+                <div class="image-browser-modal-content">
+                    <span class="close-image-browser-modal" id="closeImageBrowserModal">&times;</span>
+                    <h2>Bilder auswählen</h2>
+                    <div id="imageBrowserContent"></div>
+                    <div class="image-browser-modal-footer">
+                        <button type="button" class="cancel-btn" id="cancelImageBrowser">Abbrechen</button>
+                    </div>
+                </div>
+            </div>
+
+            <form method="post" action="<?= ADMIN_URL ?>/admintools/tool.php?tool=mod_reifebuch&action=categories_edit&id=<?= $category_id ?>">
+                <?php echo $admin->getFTAN(); ?>
+
+                <div class="sz-stack" style="margin-top:14px">
+
+                    <div class="sz-field">
+                        <label for="name">Kategoriename</label>
+                        <div class="sz-input-wrap">
+                            <input type="text" id="name" name="name" value="<?= $name ?>" required>
+                        </div>
+                    </div>
+
+                    <div class="sz-field">
+                        <label for="parent_id">Übergeordnete Kategorie</label>
+                        <select id="parent_id" name="parent_id">
+                            <option value="0" <?= ($parent_id === NULL) ? 'selected' : '' ?>>Keine (Hauptkategorie)</option>
+                            <?php
+                            foreach ($potential_parents as $parent) {
+                                if (!in_array($parent['id'], $excluded_ids)) {
+                                    $selected = ($parent['id'] == $parent_id) ? 'selected' : '';
+                                    echo '<option value="'.$parent['id'].'" '.$selected.'>'.htmlspecialchars($parent['name']).'</option>';
+                                }
+                            }
+                            ?>
+                        </select>
+                    </div>
+
+                    <div class="sz-field">
+                        <label for="sort_order">Sortierreihenfolge</label>
+                        <div class="sz-input-wrap">
+                            <input type="number" id="sort_order" name="sort_order" value="<?= $sort_order ?>">
+                        </div>
+                        <span class="sz-hint">Kleinere Zahl = weiter oben in der Liste</span>
+                    </div>
+
+                    <div class="sz-field">
+                        <label for="image_path">Kategoriebild <span class="sz-hint" style="font-size:11px">(optional)</span></label>
+                        <div class="sz-img-row">
+                            <div class="sz-input-wrap">
+                                <input type="text" id="image_path" name="image_path" value="<?= htmlspecialchars($image_path); ?>" readonly placeholder="Kein Bild ausgewählt">
+                            </div>
+                            <button type="button" id="browse_image_btn" class="sz-img-btn">
+                                <i class="fa fa-folder-open-o"></i> Durchsuchen
+                            </button>
+                            <button type="button" id="remove_image_btn" class="sz-img-btn sz-img-btn-remove">
+                                <i class="fa fa-times"></i>
+                            </button>
+                        </div>
+                        <div id="image_preview">
+                            <?php if (!empty($image_path)): ?>
+                                <img id="imagePreview" src="<?= htmlspecialchars($image_path); ?>">
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                </div>
+
+                <button type="submit" class="sz-save-btn">
+                    <i class="fa fa-floppy-o"></i> Speichern
+                </button>
+            </form>
+
+            <a href="<?= ADMIN_URL ?>/admintools/tool.php?tool=mod_reifebuch&action=categories_list" class="sz-back-link">
+                <i class="fa fa-arrow-left"></i> Zurück zur Übersicht
+            </a>
+
+        </div>
+    </div>
+</div>
 
 <script>
     const WB_URL_JS = '<?= WB_URL ?>';

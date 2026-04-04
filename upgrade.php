@@ -7,34 +7,22 @@
 
 if(!defined('WB_PATH')) die(header('Location: ../../index.php'));
 
-$target_version = '1.0.0';
+$target_version = '1.1.0';
 
-// Get current version from addons table
-$query_version = $database->query("SELECT `version` FROM `".TABLE_PREFIX."addons` WHERE `directory` = 'mod_reifebuch'");
-$current_version = '';
-if ($query_version->numRows() > 0) {
-    $row = $query_version->fetchRow();
-    $current_version = $row['version'];
+// Hinweis: WBCE aktualisiert die addons-Tabelle via load_module() BEVOR upgrade.php läuft.
+// version_compare gegen die DB-Version ist daher unzuverlässig.
+// Stattdessen: alle Schema-Änderungen per Spalten-Existenz-Check idempotent ausführen.
+
+// 1.1.0: Quellen-URL für Rezepte
+$col_check = $database->query("SHOW COLUMNS FROM `".TABLE_PREFIX."mod_reifebuch_recipes` LIKE 'source_url'");
+if ($col_check->numRows() == 0) {
+    $database->query("ALTER TABLE `".TABLE_PREFIX."mod_reifebuch_recipes` ADD `source_url` VARCHAR(500) NULL DEFAULT NULL AFTER `image`");
 }
 
-// Execute upgrade routines if current version is lower than target
-if (version_compare($current_version, $target_version, '<')) {
-
-    // Future upgrade routines can be added here
-    // Example:
-    // if(version_compare($current_version, '1.1.0', '<')) {
-    //     $database->query("ALTER TABLE `".TABLE_PREFIX."mod_reifebuch_recipes` ADD `new_column` VARCHAR(255) NULL;");
-    // }
-    
-    // Update version in database if all upgrades successful
-    if(!$database->is_error()) {
-        $database->query("UPDATE `".TABLE_PREFIX."addons` SET `version` = '$target_version' WHERE `directory` = 'mod_reifebuch'");
-        $admin->print_success("Modul erfolgreich auf Version " . $target_version . " aktualisiert.");
-    } else {
-        $admin->print_error("Fehler beim Datenbank-Upgrade auf Version " . $target_version . ": " . $database->get_error());
-    }
-
+if (!$database->is_error()) {
+    $database->query("UPDATE `".TABLE_PREFIX."addons` SET `version` = '$target_version' WHERE `directory` = 'mod_reifebuch'");
+    $admin->print_success("Modul erfolgreich auf Version " . $target_version . " aktualisiert.");
 } else {
-    $admin->print_success("Das Modul ist bereits auf dem neuesten Stand (Version " . $current_version . ").");
+    $admin->print_error("Fehler beim Datenbank-Upgrade auf Version " . $target_version . ": " . $database->get_error());
 }
 ?>

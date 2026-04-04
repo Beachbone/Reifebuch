@@ -128,7 +128,7 @@ if ($current_recipe_id !== null) {
         LEFT JOIN
             `".TABLE_PREFIX."mod_reifebuch_categories` cat ON rcat.category_id = cat.id
         WHERE
-            r.id = " . intval($current_recipe_id)
+            r.id = " . intval($current_recipe_id) . "
         ORDER BY
             ri.id, s.step_order, rs.step_order ASC
     ";
@@ -149,13 +149,14 @@ if ($current_recipe_id !== null) {
             // Set recipe base data once
             if (empty($single_recipe)) {
                 $single_recipe = [
-                    'id' => $row['id'],
-                    'title' => $row['title'],
+                    'id'          => $row['id'],
+                    'title'       => $row['title'],
                     'description' => $row['description'],
-                    'prep_time' => $row['prep_time'],
-                    'cook_time' => $row['cook_time'],
-                    'servings' => $row['servings'],
-                    'image' => $row['image'],
+                    'prep_time'   => $row['prep_time'],
+                    'cook_time'   => $row['cook_time'],
+                    'servings'    => $row['servings'],
+                    'image'       => $row['image'],
+                    'source_url'  => $row['source_url'],
                 ];
                 $page_title = htmlspecialchars($row['title']);
 
@@ -316,7 +317,7 @@ if ($current_recipe_id !== null) {
             }
         } else {
             // Show subcategories
-            $page_title = "Unterkategorien von " . htmlspecialchars($category_info['name']);
+            $page_title = htmlspecialchars($category_info['name']);
             if ($category_info['parent_id'] !== null) {
                 $back_link = $current_page_base_url . '?category_id=' . $category_info['parent_id'];
             } else {
@@ -328,6 +329,23 @@ if ($current_recipe_id !== null) {
                 WHERE parent_id = " . intval($current_category_id) . "
                 ORDER BY sort_order
             ");
+
+            // Auch direkte Rezepte dieser Kategorie laden (nicht aus Unterkategorien)
+            $direct_recipes_query = $database->query("
+                SELECT r.id, r.title, r.description, r.image, r.created_at
+                FROM `".TABLE_PREFIX."mod_reifebuch_recipes` r
+                JOIN `".TABLE_PREFIX."mod_reifebuch_recipe_categories` rc ON r.id = rc.recipe_id
+                WHERE rc.category_id = " . intval($current_category_id) . "
+                ORDER BY r.title ASC
+            ");
+            if ($direct_recipes_query->numRows() > 0) {
+                while ($recipe = $direct_recipes_query->fetchRow()) {
+                    $clean_description = strip_tags($recipe['description']);
+                    $recipe['short_description'] = substr($clean_description, 0, 80);
+                    if (strlen($clean_description) > 80) $recipe['short_description'] .= '...';
+                    $recipes_to_display[] = $recipe;
+                }
+            }
         }
     } else {
         // Invalid category_id, show main categories
@@ -450,6 +468,16 @@ if ($single_recipe !== null) {
         echo '</ol>';
     }
 
+    // Source link
+    if (!empty($single_recipe['source_url']) && preg_match('#^https?://#i', $single_recipe['source_url'])) {
+        echo '<div class="recipe-source">';
+        echo '<strong>Quelle:</strong> ';
+        echo '<a href="'.htmlspecialchars($single_recipe['source_url']).'" target="_blank" rel="noopener noreferrer">';
+        echo htmlspecialchars($single_recipe['source_url']);
+        echo '</a>';
+        echo '</div>';
+    }
+
     // Ripening program
     if (!empty($ripening_program) && !empty($ripening_program['steps'])) {
         echo '<h3>Reifeprogramm: '.htmlspecialchars($ripening_program['name']).'</h3>';
@@ -538,7 +566,26 @@ if ($single_recipe !== null) {
         </div>';
     }
     echo '</div>';
-    
+
+    // Direkte Rezepte dieser Kategorie (falls vorhanden) auch anzeigen
+    if (!empty($recipes_to_display)) {
+        echo '<h3 class="reifebuch-direct-recipes-title">Rezepte in dieser Kategorie</h3>';
+        echo '<div class="reifebuch-recipes-list">';
+        foreach ($recipes_to_display as $recipe) {
+            $recipe_image_url = !empty($recipe['image']) ? $recipe['image'] : WB_URL.'/modules/mod_reifebuch/assets/default-recipe.jpg';
+            echo '
+            <div class="recipe-list-item">
+                <div class="recipe-image" style="background-image: url(\''.htmlspecialchars($recipe_image_url, ENT_QUOTES, 'UTF-8').'\');"></div>
+                <div class="recipe-info">
+                    <h3>'.htmlspecialchars($recipe['title']).'</h3>
+                    <p>'.htmlspecialchars($recipe['short_description']).'</p>
+                    <a href="'.htmlspecialchars($current_page_base_url.'?recipe_id='.$recipe['id']).'" class="read-more-button">Mehr erfahren</a>
+                </div>
+            </div>';
+        }
+        echo '</div>';
+    }
+
 } elseif (!empty($recipes_to_display)) {
     // Recipe list view with sorting
     echo '<div class="recipe-sort-options">';

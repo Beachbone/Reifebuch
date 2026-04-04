@@ -51,19 +51,25 @@ $requested_dir = isset($_GET['dir']) ? $_GET['dir'] : '';
 
 // Security: validate directory path with realpath()
 $requested_dir = trim($requested_dir, '/');
-$real_base = realpath($base_media_path);
+$real_base = str_replace('\\', '/', realpath($base_media_path));
 
 if (!empty($requested_dir)) {
     $candidate = $base_media_path . $requested_dir . '/';
     $real_candidate = realpath($candidate);
-    if ($real_candidate === false || strncmp($real_candidate . DIRECTORY_SEPARATOR, $real_base . DIRECTORY_SEPARATOR, strlen($real_base) + 1) !== 0) {
+    if ($real_candidate === false) {
         header('HTTP/1.0 403 Forbidden');
         echo json_encode(['error' => 'Zugriff verweigert.']);
         exit;
     }
-    $current_path = $real_candidate . DIRECTORY_SEPARATOR;
+    $real_candidate = str_replace('\\', '/', $real_candidate);
+    if (strncmp($real_candidate . '/', $real_base . '/', strlen($real_base) + 1) !== 0) {
+        header('HTTP/1.0 403 Forbidden');
+        echo json_encode(['error' => 'Zugriff verweigert.']);
+        exit;
+    }
+    $current_path = $real_candidate . '/';
 } else {
-    $current_path = $real_base . DIRECTORY_SEPARATOR;
+    $current_path = $real_base . '/';
 }
 
 $current_url = $base_media_url;
@@ -95,14 +101,14 @@ if (is_dir($current_path)) {
         }
 
         $item_full_path = $current_path . $item;
-        $item_relative_url = str_replace(WB_PATH, WB_URL, $item_full_path);
+        $item_relative_url = str_replace(str_replace('\\', '/', WB_PATH), WB_URL, $item_full_path);
 
         if (is_dir($item_full_path)) {
             // Add folders (excluding hidden directories starting with .)
             if (substr($item, 0, 1) !== '.') {
                 $folders[] = [
                     'name' => $item,
-                    'path' => str_replace(WB_URL . MEDIA_DIRECTORY . '/', '', $item_relative_url),
+                    'path' => str_replace(str_replace('\\', '/', WB_URL . MEDIA_DIRECTORY) . '/', '', $item_relative_url),
                     'url' => $item_relative_url
                 ];
             }

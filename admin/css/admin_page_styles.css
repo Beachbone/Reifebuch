@@ -4,6 +4,14 @@
  * Licensed under GPL v2 - see LICENSE file for details.
  */
 
+/* Kategorie-Formular-Container (add/edit) – eigener weißer Hintergrund */
+.category-form {
+    background: #fff;
+    padding: 20px;
+    border-radius: 5px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.05);
+}
+
 /* Admin form container */
 .reifebuch-admin-form {
     max-width: 600px;
@@ -471,3 +479,971 @@
     padding: 10px 15px;
     width: 90%;
 }
+
+/* ── Category tile overview (admin, similar to frontend view) ────────────── */
+.rb-cat-overview {
+    max-width: 1100px;
+}
+
+.rb-cat-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #e9ecef;
+}
+
+.rb-cat-topbar h2 {
+    margin: 0;
+    font-size: 1.3em;
+    color: #343a40;
+}
+
+.rb-btn-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    background: #28a745;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 0.9em;
+    font-weight: bold;
+    transition: background 0.2s;
+}
+.rb-btn-add:hover { background: #218838; color: #fff; }
+
+.rb-empty {
+    padding: 30px;
+    text-align: center;
+    background: #f8f9fa;
+    border-radius: 6px;
+    color: #6c757d;
+}
+
+/* Main category section (card + optional sub-grid) */
+.rb-cat-section {
+    margin-bottom: 24px;
+}
+
+/* Main category card row */
+.rb-main-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+/* Sub-category label + grid */
+.rb-sub-row {
+    margin-top: 10px;
+    padding-left: 30px;
+    border-left: 3px solid #dee2e6;
+}
+
+.rb-sub-label {
+    display: block;
+    font-size: 0.78em;
+    color: #6c757d;
+    font-style: italic;
+    margin-bottom: 8px;
+}
+
+.rb-sub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+}
+
+/* ── Category card ───────────────────────────────────────────────────────── */
+.rb-cat-card {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.07);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.rb-cat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+}
+
+/* Image area */
+.rb-cat-img {
+    background-size: cover;
+    background-position: center;
+    background-color: #e9ecef;
+    border-bottom: 1px solid #f0f0f0;
+}
+.rb-cat-main .rb-cat-img { height: 130px; }
+.rb-cat-sub  .rb-cat-img { height: 90px;  }
+
+/* Text area */
+.rb-cat-info {
+    padding: 10px 12px 6px;
+    flex: 1;
+}
+.rb-cat-name {
+    display: block;
+    font-size: 1em;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.rb-cat-sub .rb-cat-name { font-size: 0.9em; }
+
+.rb-cat-detail {
+    font-size: 0.78em;
+    color: #6c757d;
+    line-height: 1.5;
+}
+.rb-cat-detail span { display: block; }
+
+/* Button row */
+.rb-cat-btns {
+    display: flex;
+    gap: 6px;
+    padding: 8px 10px;
+    background: #f8f9fa;
+    border-top: 1px solid #e9ecef;
+}
+
+.rb-btn-edit,
+.rb-btn-delete {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 5px 8px;
+    border-radius: 4px;
+    font-size: 0.8em;
+    font-weight: bold;
+    cursor: pointer;
+    text-decoration: none;
+    border: none;
+    transition: background 0.15s;
+}
+
+.rb-btn-edit {
+    background: #007bff;
+    color: #fff;
+}
+.rb-btn-edit:hover { background: #0056b3; color: #fff; }
+
+.rb-btn-delete {
+    background: #dc3545;
+    color: #fff;
+}
+.rb-btn-delete:hover { background: #c82333; }
+
+/* ── Sesterze-Stil: Kategorie-Liste ─────────────────────────────────────── */
+.sz-wrap {
+    --sz-bg:        #f8f9fd;
+    --sz-surface:   #ffffff;
+    --sz-low:       #f2f3f7;
+    --sz-container: #edeef2;
+    --sz-high:      #e7e8ec;
+    --sz-highest:   #e1e2e6;
+    --sz-primary:   #000000;
+    --sz-on-primary:#ffffff;
+    --sz-text:      #191c1f;
+    --sz-muted:     #474747;
+    --sz-outline:   #c6c6c6;
+    --sz-error:     #ba1a1a;
+    --sz-radius-sm: 6px;
+    --sz-radius:    10px;
+    --sz-radius-lg: 14px;
+
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    color: var(--sz-text);
+    background: var(--sz-bg);
+    padding: 0 0 32px;
+}
+
+.sz-wrap .sz-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* Card: --sz-low Hintergrund, kein Border – wie Original Sesterze */
+.sz-wrap .sz-card-inner {
+    background: var(--sz-low);
+    border-radius: var(--sz-radius-lg);
+    padding: 20px;
+}
+
+.sz-wrap .sz-section-title {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--sz-text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0;
+}
+
+.sz-wrap .sz-section-title .fa {
+    font-size: 15px;
+    color: var(--sz-muted);
+    width: 18px;
+    text-align: center;
+}
+
+/* Top bar: title + add-button */
+.sz-wrap .sz-list-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+/* Primary action button (schwarz, wie Sesterze Save-Button) */
+.sz-wrap .sz-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    background: var(--sz-primary);
+    color: var(--sz-on-primary);
+    border: none;
+    border-radius: var(--sz-radius);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: opacity .15s;
+}
+.sz-wrap .sz-btn-primary:hover { opacity: .82; color: var(--sz-on-primary); text-decoration: none; }
+
+/* Empty state – wie sz-txn-empty */
+.sz-wrap .sz-empty {
+    background: var(--sz-surface);
+    border-radius: var(--sz-radius);
+    padding: 40px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+}
+.sz-wrap .sz-empty-icon {
+    width: 60px;
+    height: 60px;
+    background: var(--sz-highest);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--sz-outline);
+    font-size: 24px;
+}
+.sz-wrap .sz-empty-title {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--sz-text);
+    margin: 0;
+}
+.sz-wrap .sz-empty-sub {
+    font-size: 13px;
+    color: var(--sz-muted);
+    margin: 0;
+}
+
+/* Tabelle: Zeilen als weiße Pillen mit 2px Abstand – wie sz-txn-list */
+.sz-wrap .sz-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 2px;
+    font-size: 14px;
+}
+
+/* Spalten-Header: nur Caps-Label, kein Hintergrund */
+.sz-wrap .sz-table thead tr th {
+    background: transparent;
+    color: var(--sz-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: 4px 14px 10px;
+    text-align: left;
+    border: none;
+}
+
+/* Tabellen-Zellen: weiße Oberfläche, kein Border */
+.sz-wrap .sz-table tbody td {
+    background: var(--sz-surface);
+    padding: 12px 14px;
+    border: none;
+    vertical-align: middle;
+    color: var(--sz-text);
+}
+
+/* Abgerundete Ecken – erstes und letztes td jeder Zeile */
+.sz-wrap .sz-table tbody td:first-child { border-radius: var(--sz-radius-sm) 0 0 var(--sz-radius-sm); }
+.sz-wrap .sz-table tbody td:last-child  { border-radius: 0 var(--sz-radius-sm) var(--sz-radius-sm) 0; }
+
+/* Erste Zeile: oben stärker gerundet */
+.sz-wrap .sz-table tbody tr:first-child td:first-child { border-radius: var(--sz-radius) 0 0 var(--sz-radius-sm); }
+.sz-wrap .sz-table tbody tr:first-child td:last-child  { border-radius: 0 var(--sz-radius) var(--sz-radius-sm) 0; }
+
+/* Letzte Zeile: unten stärker gerundet */
+.sz-wrap .sz-table tbody tr:last-child td:first-child { border-radius: var(--sz-radius-sm) 0 0 var(--sz-radius); }
+.sz-wrap .sz-table tbody tr:last-child td:last-child  { border-radius: 0 var(--sz-radius-sm) var(--sz-radius) 0; }
+
+/* Einzige Zeile: komplett gerundet */
+.sz-wrap .sz-table tbody tr:only-child td:first-child { border-radius: var(--sz-radius) 0 0 var(--sz-radius); }
+.sz-wrap .sz-table tbody tr:only-child td:last-child  { border-radius: 0 var(--sz-radius) var(--sz-radius) 0; }
+
+/* Hover */
+.sz-wrap .sz-table tbody tr:hover td { background: var(--sz-high); }
+
+/* Column widths */
+.sz-wrap .sz-table .sz-col-level   { width: 110px; }
+.sz-wrap .sz-table .sz-col-count   { width: 80px; text-align: center; }
+.sz-wrap .sz-table .sz-col-actions { width: 200px; white-space: nowrap; }
+
+/* Einrückung Unterkategorien */
+.sz-wrap .sz-indent {
+    display: inline-block;
+    width: 20px;
+}
+.sz-wrap .sz-sub-icon {
+    color: var(--sz-outline);
+    margin-right: 4px;
+    font-size: 12px;
+}
+
+/* Badges – wie sz-badge in Sesterze */
+.sz-wrap .sz-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 999px;
+}
+.sz-wrap .sz-badge-main {
+    background: var(--sz-highest);
+    color: var(--sz-muted);
+}
+.sz-wrap .sz-badge-sub {
+    background: var(--sz-container);
+    color: var(--sz-muted);
+}
+
+/* Rezept-Zähler */
+.sz-wrap .sz-count {
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--sz-text);
+}
+.sz-wrap .sz-count-zero { color: var(--sz-outline); }
+
+/* Aktions-Buttons: subtil, kein Border */
+.sz-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: var(--sz-radius-sm);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    border: none;
+    transition: opacity .15s;
+    margin-right: 4px;
+}
+.sz-action-btn:last-child { margin-right: 0; }
+
+.sz-action-edit {
+    background: var(--sz-highest);
+    color: var(--sz-text);
+}
+.sz-action-edit:hover { background: var(--sz-high); color: var(--sz-text); text-decoration: none; opacity: 1; }
+
+.sz-action-delete {
+    background: rgba(186, 26, 26, .08);
+    color: var(--sz-error);
+}
+.sz-action-delete:hover { background: rgba(186, 26, 26, .15); }
+
+/* ── Sesterze-Stil: Status-Banner ───────────────────────────────────────── */
+.sz-wrap .sz-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: var(--sz-low);
+    border-radius: var(--sz-radius-lg);
+    padding: 14px 16px;
+}
+.sz-wrap .sz-status .sz-status-icon {
+    font-size: 22px;
+    margin-top: 1px;
+    flex-shrink: 0;
+}
+.sz-wrap .sz-status.is-warn .sz-status-icon { color: var(--sz-warn); }
+.sz-wrap .sz-status .sz-status-title {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--sz-text);
+    line-height: 1.3;
+}
+.sz-wrap .sz-status .sz-status-sub {
+    font-size: 12px;
+    color: var(--sz-muted);
+    margin-top: 3px;
+    line-height: 1.5;
+}
+
+/* ── Sesterze-Stil: Toggle-Switch ───────────────────────────────────────── */
+.sz-wrap .sz-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--sz-surface);
+    border-radius: var(--sz-radius-lg);
+    padding: 14px 16px;
+    gap: 16px;
+}
+.sz-wrap .sz-toggle-label { flex: 1; }
+.sz-wrap .sz-toggle-label .sz-toggle-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--sz-text);
+}
+.sz-wrap .sz-toggle-label .sz-toggle-hint {
+    font-size: 12px;
+    color: var(--sz-muted);
+    margin-top: 2px;
+    line-height: 1.4;
+}
+.sz-wrap .sz-switch {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+    cursor: pointer;
+    display: inline-block;
+}
+.sz-wrap .sz-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.sz-wrap .sz-switch-track {
+    position: absolute;
+    inset: 0;
+    background: var(--sz-outline);
+    border-radius: 999px;
+    transition: background .2s;
+}
+.sz-wrap .sz-switch-handle {
+    position: absolute;
+    left: 2px; top: 2px;
+    width: 20px; height: 20px;
+    background: var(--sz-muted);
+    border-radius: 50%;
+    transition: transform .2s, background .2s;
+}
+.sz-wrap .sz-switch input:checked ~ .sz-switch-track  { background: var(--sz-primary); }
+.sz-wrap .sz-switch input:checked ~ .sz-switch-handle {
+    transform: translateX(20px);
+    background: var(--sz-on-primary);
+}
+
+/* ── Sesterze-Stil: Formular (add / edit) ────────────────────────────────── */
+
+/* Eingabefelder – text, number, password */
+.sz-wrap .sz-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.sz-wrap .sz-field label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--sz-muted);
+    padding-left: 2px;
+}
+.sz-wrap .sz-field .sz-input-wrap { position: relative; }
+.sz-wrap .sz-field input[type=text],
+.sz-wrap .sz-field input[type=number] {
+    width: 100%;
+    height: 48px;
+    background: var(--sz-highest);
+    border: none;
+    border-radius: var(--sz-radius);
+    padding: 0 16px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--sz-text);
+    outline: none;
+    transition: background .15s, box-shadow .15s;
+    box-sizing: border-box;
+}
+.sz-wrap .sz-field input[type=text]:focus,
+.sz-wrap .sz-field input[type=number]:focus {
+    background: var(--sz-surface);
+    box-shadow: 0 0 0 2px rgba(0,0,0,.12);
+}
+.sz-wrap .sz-field input[readonly] {
+    color: var(--sz-muted);
+    cursor: default;
+}
+.sz-wrap .sz-field .sz-hint {
+    font-size: 11px;
+    color: var(--sz-muted);
+    padding-left: 2px;
+    line-height: 1.4;
+}
+
+/* Select */
+.sz-wrap .sz-field select {
+    width: 100%;
+    height: 48px;
+    background: var(--sz-highest);
+    border: none;
+    border-radius: var(--sz-radius);
+    padding: 0 16px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--sz-text);
+    cursor: pointer;
+    outline: none;
+    transition: background .15s, box-shadow .15s;
+}
+.sz-wrap .sz-field select:focus {
+    background: var(--sz-surface);
+    box-shadow: 0 0 0 2px rgba(0,0,0,.12);
+}
+
+/* Bildpfad-Gruppe */
+.sz-wrap .sz-img-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 4px;
+}
+.sz-wrap .sz-img-row .sz-input-wrap { flex: 1; }
+.sz-wrap .sz-img-btn {
+    height: 40px;
+    padding: 0 14px;
+    background: var(--sz-highest);
+    color: var(--sz-text);
+    border: none;
+    border-radius: var(--sz-radius-sm);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s;
+    flex-shrink: 0;
+}
+.sz-wrap .sz-img-btn:hover { background: var(--sz-high); }
+.sz-wrap .sz-img-btn-remove {
+    background: rgba(186,26,26,.08);
+    color: var(--sz-error);
+}
+.sz-wrap .sz-img-btn-remove:hover { background: rgba(186,26,26,.15); }
+
+/* Bildvorschau */
+.sz-wrap #image_preview {
+    margin-top: 10px;
+    display: inline-block;
+    max-width: 220px;
+    border-radius: var(--sz-radius);
+    overflow: hidden;
+}
+.sz-wrap #image_preview img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: var(--sz-radius);
+}
+
+/* Speichern-Button – wie Sesterze sz-save-btn */
+.sz-wrap .sz-save-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 52px;
+    background: var(--sz-primary);
+    color: var(--sz-on-primary);
+    border: none;
+    border-radius: var(--sz-radius-lg);
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    transition: transform .1s, opacity .15s;
+    margin-top: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.12);
+}
+.sz-wrap .sz-save-btn:hover  { opacity: .88; }
+.sz-wrap .sz-save-btn:active { transform: scale(.97); }
+
+/* Zurück-Link unter dem Formular */
+.sz-wrap .sz-back-link {
+    display: block;
+    text-align: center;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--sz-muted);
+    text-decoration: none;
+    transition: color .15s;
+}
+.sz-wrap .sz-back-link:hover { color: var(--sz-text); }
+
+/* =====================================================================
+   Rezeptliste (list_recipe.php) – Accordion
+   ===================================================================== */
+
+/* Accordion-Container */
+.reifebuch-accordion {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 16px;
+}
+
+.accordion-item {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.accordion-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 13px 16px;
+    background: var(--sz-low);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: var(--sz-font);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sz-text);
+    text-align: left;
+    transition: background .15s;
+}
+
+.accordion-header:hover,
+.accordion-header[aria-expanded="true"] {
+    background: var(--sz-divider);
+}
+
+.accordion-icon {
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-style: normal;
+}
+
+.accordion-icon::before {
+    content: '\002B';
+    font-size: 16px;
+    color: var(--sz-muted);
+}
+
+.accordion-header[aria-expanded="true"] .accordion-icon::before {
+    content: '\2212';
+}
+
+.accordion-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .3s ease-out;
+    background: #fff;
+    border-radius: 0 0 10px 10px;
+}
+
+.accordion-content.is-open {
+    max-height: 2000px;
+}
+
+/* Rezept-Tabellenzeilen im Accordion */
+.rb-recipe-table {
+    width: 100%;
+    margin: 0;
+    padding: 8px 0;
+}
+
+.rb-recipe-table td {
+    padding: 10px 14px;
+    vertical-align: middle;
+    background: #fff;
+    border-bottom: 1px solid var(--sz-low);
+}
+
+.rb-recipe-table tr:last-child td {
+    border-bottom: none;
+}
+
+.rb-recipe-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--sz-text);
+    text-decoration: none;
+}
+
+.rb-recipe-title:hover { text-decoration: underline; }
+
+.rb-recipe-desc {
+    font-size: 12px;
+    color: var(--sz-muted);
+    margin-top: 2px;
+}
+
+.rb-recipe-actions {
+    text-align: right;
+    white-space: nowrap;
+    width: 1%;
+}
+
+.rb-no-recipes {
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--sz-muted);
+    margin: 0;
+}
+
+/* Meta-Links (Kategorieverwaltung, Doku) */
+.rb-meta-links {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 16px;
+}
+
+/* =====================================================================
+   Rezept-Formular (edit_recipe.php)
+   ===================================================================== */
+
+/* Mehrspaltige Zeile für Zeitfelder etc. */
+.rb-form-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.rb-form-row .sz-field {
+    flex: 1;
+    min-width: 120px;
+}
+
+/* Textarea innerhalb sz-input-wrap */
+.sz-input-wrap textarea {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--sz-highest);
+    border: none;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: var(--sz-font);
+    font-size: 14px;
+    color: var(--sz-text);
+    resize: vertical;
+    min-height: 90px;
+}
+
+.sz-input-wrap textarea:focus {
+    outline: 2px solid var(--sz-text);
+    outline-offset: -2px;
+}
+
+/* Zutaten- und Schritt-Zeilen */
+.ingredient-item,
+.step-item {
+    background: var(--sz-low);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ingredient-item .form-row,
+.step-item .form-group:first-child {
+    flex: 1;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    width: 100%;
+    margin: 0;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.form-group label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sz-muted);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin: 0;
+}
+
+.form-group input[type="text"],
+.form-group input[type="number"],
+.form-group textarea {
+    background: var(--sz-highest);
+    border: none;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: var(--sz-font);
+    font-size: 14px;
+    color: var(--sz-text);
+    box-sizing: border-box;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+    outline: 2px solid var(--sz-text);
+    outline-offset: -2px;
+}
+
+.form-group textarea {
+    width: 100%;
+    resize: vertical;
+}
+
+.step-item .form-group:first-child {
+    flex-direction: column;
+}
+
+.step-item .form-group:first-child textarea {
+    min-height: 72px;
+}
+
+/* Entfernen-Button in Zutaten/Schritten */
+.remove-button-group {
+    flex-shrink: 0;
+    align-self: flex-end;
+}
+
+.remove-item-btn {
+    background: var(--sz-divider);
+    border: none;
+    border-radius: 8px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--sz-muted);
+    font-size: 14px;
+    transition: background .15s, color .15s;
+}
+
+.remove-item-btn:hover {
+    background: #fde8e8;
+    color: #c0392b;
+}
+
+/* Zutat/Schritt hinzufügen */
+.rb-add-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 8px 16px;
+    background: var(--sz-low);
+    border: 2px dashed var(--sz-divider);
+    border-radius: 10px;
+    font-family: var(--sz-font);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sz-muted);
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+}
+
+.rb-add-btn:hover {
+    background: var(--sz-divider);
+    color: var(--sz-text);
+    border-color: var(--sz-text);
+}
+
+/* Aktionsbereich (Speichern-Buttons) */
+.rb-form-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.rb-form-actions .sz-save-btn {
+    flex: 1;
+}
+
+/* Sekundärer Speichern-Button */
+.sz-save-btn.rb-btn-secondary {
+    background: var(--sz-low);
+    color: var(--sz-text);
+}
+
+.sz-save-btn.rb-btn-secondary:hover {
+    background: var(--sz-divider);
+    opacity: 1;
+}
+
+/* Reifeprogramm-Karte: negativer Innenabstand damit der Header bündig ist */
+.rb-ripening-card {
+    padding: 0;
+    overflow: hidden;
+}
+
+/* Reifeprogramm-Accordion-Header im Sesterze-Stil */
+.rb-ripening-card .reifebuch-accordion-header {
+    background: var(--sz-low);
+    border: none;
+    border-bottom: none;
+    border-radius: 0;
+    padding: 16px 20px;
+    font-family: var(--sz-font);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sz-text);
+    box-shadow: none;
+}
+
+.rb-ripening-card .reifebuch-accordion-header:hover {
+    background: var(--sz-divider);
+}
+
+.rb-ripening-card .reifebuch-accordion-content {
+    background: #fff;
+    padding: 20px;
+}
+
+.rb-ripening-card .reifebuch-form-group input,
+.rb-ripening-card .reifebuch-form-group textarea {
+    background: var(--sz-highest);
+    border: none;
+    border-radius: 10px;
+}
+.sz-action-delete:hover { background: rgba(186, 26, 26, .15); }

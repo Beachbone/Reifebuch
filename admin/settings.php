@@ -54,8 +54,8 @@ $enable_ripening_feature_checked = ($settings['enable_ripening_feature'] === 'ac
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (!$admin->checkFTAN()) {
-        $admin->print_error('Ungültiges Sicherheitstoken!');
-        exit;
+        $admin->print_error('Ungültiges Sicherheitstoken!', ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch&action=settings', false);
+        return;
     }
     // Helper function to save settings to database
     function saveSettingToDb($name, $value) {
@@ -73,68 +73,67 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     saveSettingToDb('default_sorting', $default_sorting);
     saveSettingToDb('enable_ripening_feature', $enable_ripening_feature);
 
-    $admin->print_success('Einstellungen wurden erfolgreich gespeichert.', ADMIN_URL.'/admintools/tool.php?tool=mod_reifebuch');
-    exit();
+    $admin->print_success('Einstellungen wurden erfolgreich gespeichert.', ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch');
+    return;
 }
 
 ?>
-<div class="reifebuch-settings">
-    <h2>Reifebuch: Einstellungen</h2>
+<link rel="stylesheet" href="<?= WB_URL ?>/modules/mod_reifebuch/admin/css/admin_page_styles.css">
 
+<div class="sz-wrap">
     <form method="post" action="<?= ADMIN_URL ?>/admintools/tool.php?tool=mod_reifebuch&action=settings">
         <?php echo $admin->getFTAN(); ?>
 
-        <div class="settings-grid">
-            
-            <div class="settings-tile">
-                <div class="tile-header">
-                    <i class="fa fa-book"></i> <h3>Allgemeine Einstellungen</h3>
-                </div>
-                <div class="tile-body">
-                    
-                    <div class="form-group">
-                        <label for="recipes_per_page">Rezepte pro Seite:</label>
-                        <input type="number" id="recipes_per_page" name="recipes_per_page" class="form-control"
-                               value="<?= isset($settings['recipes_per_page']) ? intval($settings['recipes_per_page']) : 12 ?>"
-                               min="1" required>
-                    </div>
+        <div class="sz-stack">
 
-                    <div class="form-group">
-                        <label for="default_sorting">Standard-Sortierung:</label>
-                        <select id="default_sorting" name="default_sorting" class="form-control">
-                            <option value="newest" <?php if ($settings['default_sorting'] === 'newest') echo 'selected'; ?>>Neueste zuerst</option>
-                            <option value="oldest" <?php if ($settings['default_sorting'] === 'oldest') echo 'selected'; ?>>Älteste zuerst</option>
-                            <option value="title_asc" <?php if ($settings['default_sorting'] === 'title_asc') echo 'selected'; ?>>Titel aufsteigend</option>
-                            <option value="title_desc" <?php if ($settings['default_sorting'] === 'title_desc') echo 'selected'; ?>>Titel absteigend</option>
+            <!-- Allgemeine Einstellungen -->
+            <div class="sz-card-inner">
+                <div class="sz-section-title">
+                    <i class="fa fa-book"></i> Allgemeine Einstellungen
+                </div>
+                <div class="sz-stack">
+                    <div class="sz-field">
+                        <label for="recipes_per_page">Rezepte pro Seite</label>
+                        <div class="sz-input-wrap">
+                            <input type="number" id="recipes_per_page" name="recipes_per_page"
+                                   value="<?= intval($settings['recipes_per_page']) ?>" min="1" required>
+                        </div>
+                    </div>
+                    <div class="sz-field">
+                        <label for="default_sorting">Standard-Sortierung</label>
+                        <select id="default_sorting" name="default_sorting">
+                            <option value="newest"     <?= $settings['default_sorting'] === 'newest'     ? 'selected' : '' ?>>Neueste zuerst</option>
+                            <option value="oldest"     <?= $settings['default_sorting'] === 'oldest'     ? 'selected' : '' ?>>Älteste zuerst</option>
+                            <option value="title_asc"  <?= $settings['default_sorting'] === 'title_asc'  ? 'selected' : '' ?>>Titel aufsteigend</option>
+                            <option value="title_desc" <?= $settings['default_sorting'] === 'title_desc' ? 'selected' : '' ?>>Titel absteigend</option>
                         </select>
                     </div>
                 </div>
             </div>
 
-            <div class="settings-tile">
-                <div class="tile-header">
-                    <i class="fa fa-thermometer-half"></i> <h3>Reifeprogramme</h3>
+            <!-- Reifeprogramme (Toggle) -->
+            <div class="sz-card-inner">
+                <div class="sz-section-title">
+                    <i class="fa fa-thermometer-half"></i> Reifeprogramme
                 </div>
-                <div class="tile-body">
-                    <div class="form-group">
-                        <input type="checkbox" id="reifebuch-enableRipeningFeature" name="reifebuch_enable_ripening_feature" value="active"
-                               <?php if ($enable_ripening_feature_checked) echo 'checked="checked"'; ?>>
-                        <label for="reifebuch-enableRipeningFeature">Reifeprogramm-Funktion aktivieren</label>
-                        <p class="description">Aktiviert den zusätzlichen Eingabebereich für Reifeprogramme bei der Rezepterstellung und -bearbeitung.</p>
+                <div class="sz-toggle-row">
+                    <div class="sz-toggle-label">
+                        <div class="sz-toggle-title">Reifeprogramm-Funktion aktivieren</div>
+                        <div class="sz-toggle-hint">Aktiviert den Eingabebereich für Reifeprogramme bei der Rezepterstellung und -bearbeitung.</div>
                     </div>
+                    <label class="sz-switch">
+                        <input type="checkbox" name="reifebuch_enable_ripening_feature" value="active"
+                               <?= $enable_ripening_feature_checked ? 'checked' : '' ?>>
+                        <span class="sz-switch-track"></span>
+                        <span class="sz-switch-handle"></span>
+                    </label>
                 </div>
             </div>
-        
-        </div>
 
-        <div class="form-actions">
-            <button type="submit" class="save-btn">
-                <i class="fa fa-save"></i> Einstellungen speichern
+            <button type="submit" class="sz-save-btn">
+                <i class="fa fa-floppy-o"></i> Einstellungen speichern
             </button>
-            <a href="<?= ADMIN_URL ?>/admintools/tool.php?tool=mod_reifebuch" class="cancel-btn">
-                <i class="fa fa-times"></i> Abbrechen
-            </a>
+
         </div>
     </form>
 </div>
-<link rel="stylesheet" href="<?= WB_URL ?>/modules/mod_reifebuch/admin/css/settings.css">

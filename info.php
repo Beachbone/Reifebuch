@@ -9,7 +9,7 @@ $module_name = "ReifeBuch";
 $module_directory = "mod_reifebuch";
 $module_function = "page,tool";
 
-$module_version = "1.1.0";
+$module_version = "1.1.1";
 $module_platform = "WBCE 1.6";
 $module_author = "Jürgen Auerbach";
 $module_license = "GPL v2";

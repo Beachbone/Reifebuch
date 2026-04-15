@@ -39,6 +39,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             (title, description, prep_time, cook_time, servings, source_url)
             VALUES ('$title', '$description', $prep_time, $cook_time, $servings, ".($source_url ? "'$source_url'" : "NULL").")
         ");
+        if ($database->is_error()) {
+            $admin->print_error('Datenbankfehler beim Anlegen des Rezepts: ' . $database->get_error());
+            return;
+        }
         $recipe_id = $database->getLastInsertId(); // ID des neuen Rezepts für Kategorien, Zutaten, Schritte
     }
 
@@ -237,6 +241,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         ($is_edit ? 'Rezept aktualisiert!' : 'Rezept erstellt!'),
         $redirect_url
     );
+    return;
 } // Ende des if ($_SERVER['REQUEST_METHOD'] == 'POST') Blocks
 
 

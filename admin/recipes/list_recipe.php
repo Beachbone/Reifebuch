@@ -48,7 +48,7 @@ $recipes_result = $database->query("
 $recipes_by_category = [];
 if ($recipes_result->numRows() > 0) {
     while ($recipe = $recipes_result->fetchRow()) {
-        $category_ids = explode(',', $recipe['category_ids']);
+        $category_ids = explode(',', (string)($recipe['category_ids'] ?? ''));
         foreach ($category_ids as $cat_id) {
             if (!empty($cat_id)) {
                 $recipes_by_category[$cat_id][] = $recipe;
@@ -85,7 +85,7 @@ function displayCategoriesAndRecipes($category_tree_nodes, $recipes_by_category,
             echo '<table class="sz-table rb-recipe-table">';
             foreach ($recipes_by_category[$category['id']] as $recipe) {
                 $edit_url = ADMIN_URL.'/pages/modify.php?page_id='.$page_id.'&module=mod_reifebuch&action=edit&id='.$recipe['id'];
-                $del_url  = ADMIN_URL.'/pages/modify.php?page_id='.$page_id.'&module=mod_reifebuch&action=delete&id='.$recipe['id'];
+                $del_url  = ADMIN_URL.'/pages/modify.php?page_id='.$page_id.'&module=mod_reifebuch&action=delete&id='.$GLOBALS['admin']->getIDKEY((int)$recipe['id'], 'reifebuch_recipe');
                 echo '<tr>';
                 echo '<td>';
                 echo '<a href="'.$edit_url.'" class="rb-recipe-title">'.htmlspecialchars($recipe['title']).'</a>';

@@ -2,54 +2,46 @@
 // Sicherstellen, dass die Datei innerhalb von WBCE aufgerufen wird
 defined('WB_PATH') or die(header('Location: ../../index.php'));
 
-// WBCE Admin-Header einbinden
-require_once(WB_PATH.'/framework/class.admin.php');
-$admin = new admin('Pages', 'pages_modify', false, false); // 'pages_modify' ist eine übliche Permission
+// Wird aus modify.php eingebunden: $admin, $database und $page_id sind vorhanden.
+$page_id  = intval($page_id ?? ($_GET['page_id'] ?? 0));
+$list_url = ADMIN_URL.'/pages/modify.php?page_id='.$page_id.'&module=mod_reifebuch&action=list';
 
-// Prüfen, ob eine Rezept-ID übergeben wurde
-if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
-    $admin->print_error('Ungültige Rezept-ID!', ADMIN_URL.'/pages/modify.php?page_id='.$_GET['page_id'].'&module=mod_reifebuch&action=list');
-
-    exit();
+// Rezept-ID nur über einen einmaligen IDKEY aus der Rezeptliste (Schutz vor CSRF)
+$recipe_id = intval($admin->checkIDKEY('id', 0, 'GET', false, 'reifebuch_recipe'));
+if ($recipe_id <= 0) {
+    $admin->print_error('Ungültige oder abgelaufene Rezept-ID!', $list_url, false);
+    return;
 }
 
-$recipe_id = intval($_GET['id']);
-$page_id = intval($_GET['page_id']); // Die aktuelle Seiten-ID für die Weiterleitung
-
-// Transaktion starten, um Datenkonsistenz zu gewährleisten
+$tp = TABLE_PREFIX;
 $database->query("START TRANSACTION");
 
-try {
-    // 1. Zugehörige Einträge aus der Tabelle 'recipe_categories' löschen
-    $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_recipe_categories` WHERE recipe_id = " . intval($recipe_id)");
+$statements = [
+    "DELETE FROM `{$tp}mod_reifebuch_recipe_categories` WHERE recipe_id = $recipe_id",
+    // Einträge der Stammdatentabelle 'mod_reifebuch_ingredients' bleiben bewusst erhalten
+    "DELETE FROM `{$tp}mod_reifebuch_recipe_ingredients` WHERE recipe_id = $recipe_id",
+    "DELETE FROM `{$tp}mod_reifebuch_steps` WHERE recipe_id = $recipe_id",
+    "DELETE s FROM `{$tp}mod_reifebuch_ripening_steps` s
+        JOIN `{$tp}mod_reifebuch_ripening_programs` p ON p.id = s.program_id
+        WHERE p.recipe_id = $recipe_id",
+    "DELETE FROM `{$tp}mod_reifebuch_ripening_programs` WHERE recipe_id = $recipe_id",
+    "DELETE FROM `{$tp}mod_reifebuch_recipes` WHERE id = $recipe_id",
+];
 
-    // 2. Zugehörige Einträge aus der Tabelle 'recipe_ingredients' löschen
-    // HINWEIS: Einträge aus 'mod_reifebuch_ingredients' (der Stammdatentabelle für Zutaten) werden NICHT gelöscht!
-    $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_recipe_ingredients` WHERE recipe_id = " . intval($recipe_id)");
-
-    // 3. Zugehörige Einträge aus der Tabelle 'steps' löschen
-    $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_steps` WHERE recipe_id = " . intval($recipe_id)");
-
-    // 4. Das Rezept selbst aus der Tabelle 'recipes' löschen
-    $database->query("DELETE FROM `".TABLE_PREFIX."mod_reifebuch_recipes` WHERE id = " . intval($recipe_id));
-
-    // Wenn alles erfolgreich war, Transaktion bestätigen
-    $database->query("COMMIT");
-
-    // Erfolgsmeldung und Weiterleitung zur Rezeptliste
-    $admin->print_success(
-        'Rezept erfolgreich gelöscht!',
-        ADMIN_URL.'/pages/modify.php?page_id='.$page_id.'&module=mod_reifebuch&action=list'
-    );
-
-} catch (Exception $e) {
-    // Bei Fehlern Transaktion zurückrollen
-    $database->query("ROLLBACK");
-    $admin->print_error(
-        'Fehler beim Löschen des Rezepts: ' . $e->getMessage(),
-        ADMIN_URL.'/pages/modify.php?page_id='.$page_id.'&module=mod_reifebuch&action=list'
-    );
+$error = '';
+foreach ($statements as $sql) {
+    $database->query($sql);
+    if ($database->is_error()) {
+        $error = $database->get_error();
+        break;
+    }
 }
 
+if ($error !== '') {
+    $database->query("ROLLBACK");
+    $admin->print_error('Fehler beim Löschen des Rezepts: ' . htmlspecialchars($error), $list_url, false);
+    return;
+}
 
-?>
+$database->query("COMMIT");
+$admin->print_success('Rezept erfolgreich gelöscht!', $list_url);

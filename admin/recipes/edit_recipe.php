@@ -12,12 +12,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         exit;
     }
     // Grunddaten sichern
-    $title = $admin->get_post_escaped('title');
-    $description = $admin->get_post_escaped('description');
+    $title = $database->escapeString((string)($_POST['title'] ?? ''));
+    $description = $database->escapeString((string)($_POST['description'] ?? ''));
     $prep_time = intval($_POST['prep_time']);
     $cook_time = intval($_POST['cook_time']);
     $servings = intval($_POST['servings']);
-    $image_path = $admin->get_post_escaped('image_path');
+    $image_path = $database->escapeString((string)($_POST['image_path'] ?? ''));
     $source_url_raw = trim($_POST['source_url'] ?? '');
     $source_url = (!empty($source_url_raw) && preg_match('#^https?://#i', $source_url_raw))
         ? $database->escapeString($source_url_raw)
@@ -125,8 +125,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if ($ripening_feature_enabled_on_post) {
         $enable_ripening_program = isset($_POST['reifebuch_enable_ripening_program']) && $_POST['reifebuch_enable_ripening_program'] == '1';
         $ripening_program_id = isset($_POST['reifebuch_ripening_program_id']) ? intval($_POST['reifebuch_ripening_program_id']) : 0;
-        $ripening_program_name = $admin->get_post_escaped('reifebuch_ripening_program_name');
-        $ripening_program_description = $admin->get_post_escaped('reifebuch_ripening_program_description');
+        $ripening_program_name = $database->escapeString((string)($_POST['reifebuch_ripening_program_name'] ?? ''));
+        $ripening_program_description = $database->escapeString((string)($_POST['reifebuch_ripening_program_description'] ?? ''));
 
         if ($enable_ripening_program) {
             // Reifeprogramm speichern oder aktualisieren

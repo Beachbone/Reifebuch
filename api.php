@@ -74,7 +74,7 @@ if (!$ripening_api_active) {
 $program_query = $database->query("
     SELECT id, name, description, recipe_id
     FROM `".TABLE_PREFIX."mod_reifebuch_ripening_programs`
-    WHERE recipe_id = " . intval($api_recipe_id)
+    WHERE recipe_id = " . intval($api_recipe_id) . "
     LIMIT 1
 ");
 
@@ -93,7 +93,7 @@ if ($program_query && $program_query->numRows() > 0) {
     $steps_query = $database->query("
         SELECT step_order, duration_h, target_temp, target_humidity, mode_id, notes
         FROM `".TABLE_PREFIX."mod_reifebuch_ripening_steps`
-        WHERE program_id = " . intval($program['id'])
+        WHERE program_id = " . intval($program['id']) . "
         ORDER BY step_order ASC
     ");
 

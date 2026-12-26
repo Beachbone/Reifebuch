@@ -60,12 +60,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     // Helper function to save settings to database
     function saveSettingToDb($name, $value) {
         global $database, $admin;
-        $database->query("REPLACE INTO `".TABLE_PREFIX."mod_reifebuch_settings` (`name`, `value`) VALUES ('$name', '".$admin->add_slashes($value)."')");
+        $database->query("REPLACE INTO `".TABLE_PREFIX."mod_reifebuch_settings` (`name`, `value`) VALUES ('"
+            . $database->escapeString($name) . "', '" . $database->escapeString((string)$value) . "')");
     }
 
     // Process form data
-    $recipes_per_page = intval($_POST['recipes_per_page']);
-    $default_sorting = $admin->get_post_escaped('default_sorting');
+    $recipes_per_page = max(1, intval($_POST['recipes_per_page'] ?? 12));
+    $default_sorting = (string)($_POST['default_sorting'] ?? 'newest');
+    if (!in_array($default_sorting, ['newest', 'oldest', 'title_asc', 'title_desc'], true)) {
+        $default_sorting = 'newest';
+    }
     $enable_ripening_feature = isset($_POST['reifebuch_enable_ripening_feature']) ? 'active' : 'inactive';
 
     // Save settings to database

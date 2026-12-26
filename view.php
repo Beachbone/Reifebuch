@@ -188,7 +188,8 @@ if ($current_recipe_id !== null) {
             }
 
             // Collect ripening program and steps (deduplicated)
-            if (!empty($row['program_id']) && !isset($processed_ripening_steps[$row['ripening_step_order']])) {
+            $ripening_step_key = (string)($row['ripening_step_order'] ?? '');
+            if (!empty($row['program_id']) && !isset($processed_ripening_steps[$ripening_step_key])) {
                 if ($ripening_program === null) {
                     $ripening_program = [
                         'name' => $row['program_name'],
@@ -205,7 +206,7 @@ if ($current_recipe_id !== null) {
                         'mode_id' => $row['mode_id'],
                         'notes' => $row['ripening_step_notes']
                     ];
-                    $processed_ripening_steps[$row['ripening_step_order']] = true;
+                    $processed_ripening_steps[$ripening_step_key] = true;
                 }
             }
         }

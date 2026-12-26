@@ -7,13 +7,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $admin->print_error('Ungültiges Sicherheitstoken!', ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch&action=categories_list', false);
         return;
     }
-    $name = $admin->get_post_escaped('name');
+    $name = $database->escapeString((string)($_POST['name'] ?? ''));
     // Die parent_id wird aus dem Formular gelesen, 0 bedeutet keine übergeordnete Kategorie
     $parent_id_from_form = intval($_POST['parent_id'] ?? 0);
     // Für die Datenbank: NULL, wenn 0 ausgewählt wurde, sonst die ID
     $target_parent_id = ($parent_id_from_form === 0) ? NULL : $parent_id_from_form;
     
-    $image_path = $admin->get_post_escaped('image_path'); // Bildpfad aus dem Formular
+    $image_path = $database->escapeString((string)($_POST['image_path'] ?? '')); // Bildpfad aus dem Formular
 
     if (empty($name)) {
         $admin->print_error('Der Kategoriename darf nicht leer sein!', ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch&action=categories_add', false);

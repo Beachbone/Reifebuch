@@ -48,10 +48,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $admin->print_error('Ungültiges Sicherheitstoken!', ADMIN_URL . '/admintools/tool.php?tool=mod_reifebuch&action=categories_list', false);
         return;
     }
-    $name = $admin->get_post_escaped('name');
+    $name = $database->escapeString((string)($_POST['name'] ?? ''));
     $new_parent_id_from_form = !empty($_POST['parent_id']) ? intval($_POST['parent_id']) : 0;
     $new_sort_order = intval($_POST['sort_order']);
-    $image_path = $admin->get_post_escaped('image_path');
+    $image_path = $database->escapeString((string)($_POST['image_path'] ?? ''));
 
     $new_target_parent_id_db = ($new_parent_id_from_form === 0) ? NULL : $new_parent_id_from_form;
 

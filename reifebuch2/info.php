@@ -10,7 +10,7 @@
 $module_directory   = 'reifebuch2';
 $module_name        = 'ReifeBuch 2';
 $module_function    = 'page, tool';
-$module_version     = '2.0.0-dev.5';
+$module_version     = '2.0.0-dev.6';
 $module_platform    = '1.7.0';
 $module_author      = 'Jürgen Auerbach';
 $module_license     = 'GNU General Public License v2';
@@ -18,6 +18,11 @@ $module_description = 'Recipe book with categories, tags, ingredients, preparati
 
 /**
  * CHANGE LOG
+ *
+ * v2.0.0-dev.6 - 2026/12/28
+ *         * ingredients on narrow screens: rows stack (quantity, unit, fixed
+ *           on top; ingredient and note full width), groups no longer stick
+ *           out of the page (fieldset min-width)
  *
  * v2.0.0-dev.5 - 2026/12/28
  *         * stage 3b, part 2: tab "ingredients" — groups with heading, rows

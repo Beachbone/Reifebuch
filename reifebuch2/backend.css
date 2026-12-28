@@ -147,3 +147,37 @@
 .mod_reifebuch2 .rb2-preview td { border-top: 1px solid var(--border, #dde1e8); }
 .mod_reifebuch2 .rb2-preview-group { font-weight: 600; background: var(--surface3, #eceff4); }
 .mod_reifebuch2 [hidden] { display: none !important; }
+
+/* fieldsets may get narrower than their content (browser default: min-content) */
+.mod_reifebuch2 fieldset { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.mod_reifebuch2 .rb2-ing-group-head input { min-width: 0; }
+
+/* ingredient rows: a table when there is room, stacked when narrow */
+.mod_reifebuch2 .rb2-ing-group { container: rb2ing / inline-size; }
+.mod_reifebuch2 .rb2-ing-table ::placeholder { color: transparent; }   /* the column heads say it */
+.mod_reifebuch2 .rb2-fix { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; margin: 0; }
+.mod_reifebuch2 .rb2-fix-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@container rb2ing (max-width: 620px) {
+    .mod_reifebuch2 .rb2-ing-table thead { display: none; }
+    .mod_reifebuch2 .rb2-ing-table,
+    .mod_reifebuch2 .rb2-ing-table tbody { display: block; width: 100%; }
+    .mod_reifebuch2 .rb2-ing-table tr[data-n] {
+        display: grid; gap: 4px 6px; padding: 8px 0; border-top: 1px solid var(--border, #dde1e8);
+        grid-template-columns: 32px minmax(0, 5em) minmax(0, 6em) 1fr 32px;
+        grid-template-areas: "grip qty unit fix del" "grip name name name name" "grip hint hint hint hint";
+    }
+    .mod_reifebuch2 .rb2-ing-table tr[data-n] > td { display: block; width: auto !important; padding: 0; }
+    .mod_reifebuch2 .rb2-ing-table tr[data-n] > td:nth-child(1) { grid-area: grip; align-self: center; }
+    .mod_reifebuch2 .rb2-ing-table tr[data-n] > td:nth-child(2) { grid-area: qty; }
+    .mod_reifebuch2 .rb2-ing-table tr[data-n] > td:nth-child(3) { grid-area: unit; }
+    .mod_reifebuch2 .rb2-ing-table tr[data-n] > td:nth-child(4) { grid-area: name; }
+    .mod_reifebuch2 .rb2-ing-table tr[data-n] > td:nth-child(5) { grid-area: hint; }
+    .mod_reifebuch2 .rb2-ing-table tr[data-n] > td:nth-child(6) { grid-area: fix; align-self: center; text-align: left; }
+    .mod_reifebuch2 .rb2-ing-table tr[data-n] > td:nth-child(7) { grid-area: del; align-self: center; }
+    .mod_reifebuch2 .rb2-ing-table ::placeholder { color: var(--text-dim, #555f6d); }
+    .mod_reifebuch2 .rb2-fix-text { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+    .mod_reifebuch2 .rb2-row-err { display: block; }
+    .mod_reifebuch2 .rb2-row-err td { display: block; padding: 0 0 6px 38px; }
+    .mod_reifebuch2 .rb2-row-err td:first-child { display: none; }
+    .mod_reifebuch2 .rb2-ing-group-head { flex-wrap: wrap; }
+}

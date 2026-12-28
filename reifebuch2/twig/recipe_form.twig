@@ -21,11 +21,11 @@
                 <tr data-n="{{ n }}"{{ err ? ' class="has-error"' }}>
                     <td class="rb2-gripcell"><button type="button" class="rb2-grip" draggable="true" data-js aria-label="{{ L_('MOD_REIFEBUCH2:ROW_MOVE')|e }}" title="{{ L_('MOD_REIFEBUCH2:MOVE_HINT')|e }}" hidden><i class="fa fa-arrows-v" aria-hidden="true"></i></button>
                         <input type="hidden" name="ing[{{ n }}][g]" value="{{ key|e }}" data-group-of></td>
-                    <td><input type="text" inputmode="decimal" name="ing[{{ n }}][qty]" id="{{ fid }}ing-{{ n }}-qty" value="{{ r.qty|e }}" size="5" aria-label="{{ L_('MOD_REIFEBUCH2:QTY')|e }}"{{ err ? ' aria-describedby="' ~ fid ~ 'ing-' ~ n ~ '-err"' }}></td>
-                    <td><input type="text" name="ing[{{ n }}][unit]" value="{{ r.unit|e }}" size="6" maxlength="50" list="{{ fid }}units" aria-label="{{ L_('MOD_REIFEBUCH2:UNIT')|e }}"></td>
-                    <td><input type="text" name="ing[{{ n }}][name]" id="{{ fid }}ing-{{ n }}-name" value="{{ r.name|e }}" maxlength="255" aria-label="{{ L_('MOD_REIFEBUCH2:INGREDIENT')|e }}"{{ err ? ' aria-invalid="true" aria-describedby="' ~ fid ~ 'ing-' ~ n ~ '-err"' }}></td>
-                    <td><input type="text" name="ing[{{ n }}][hint]" value="{{ r.hint|e }}" maxlength="255" aria-label="{{ L_('MOD_REIFEBUCH2:ING_HINT')|e }}"></td>
-                    <td class="rb2-center"><input type="checkbox" name="ing[{{ n }}][fix]" value="1"{{ r.fix ? ' checked' }} aria-label="{{ L_('MOD_REIFEBUCH2:NO_SCALE')|e }}"></td>
+                    <td><input type="text" inputmode="decimal" name="ing[{{ n }}][qty]" id="{{ fid }}ing-{{ n }}-qty" value="{{ r.qty|e }}" size="5" placeholder="{{ L_('MOD_REIFEBUCH2:QTY')|e }}" aria-label="{{ L_('MOD_REIFEBUCH2:QTY')|e }}"{{ err ? ' aria-describedby="' ~ fid ~ 'ing-' ~ n ~ '-err"' }}></td>
+                    <td><input type="text" name="ing[{{ n }}][unit]" value="{{ r.unit|e }}" size="6" maxlength="50" list="{{ fid }}units" placeholder="{{ L_('MOD_REIFEBUCH2:UNIT')|e }}" aria-label="{{ L_('MOD_REIFEBUCH2:UNIT')|e }}"></td>
+                    <td><input type="text" name="ing[{{ n }}][name]" id="{{ fid }}ing-{{ n }}-name" value="{{ r.name|e }}" maxlength="255" placeholder="{{ L_('MOD_REIFEBUCH2:INGREDIENT')|e }}" aria-label="{{ L_('MOD_REIFEBUCH2:INGREDIENT')|e }}"{{ err ? ' aria-invalid="true" aria-describedby="' ~ fid ~ 'ing-' ~ n ~ '-err"' }}></td>
+                    <td><input type="text" name="ing[{{ n }}][hint]" value="{{ r.hint|e }}" maxlength="255" placeholder="{{ L_('MOD_REIFEBUCH2:ING_HINT')|e }}" aria-label="{{ L_('MOD_REIFEBUCH2:ING_HINT')|e }}"></td>
+                    <td class="rb2-center rb2-fixcell"><label class="rb2-fix" title="{{ L_('MOD_REIFEBUCH2:NO_SCALE_HINT')|e }}"><input type="checkbox" name="ing[{{ n }}][fix]" value="1"{{ r.fix ? ' checked' }}> <span class="rb2-fix-text">{{ L_('MOD_REIFEBUCH2:NO_SCALE')|e }}</span></label></td>
                     <td><button type="button" class="rb2-icon" data-js data-remove-row aria-label="{{ L_('MOD_REIFEBUCH2:ROW_REMOVE')|e }}" hidden><i class="fa fa-times" aria-hidden="true"></i></button></td>
                 </tr>
 {% if err %}

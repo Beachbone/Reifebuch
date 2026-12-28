@@ -49,6 +49,14 @@ Reifeschritte und die Schnittstelle zu reifpi übernommen, beides darf sich dabe
 - **Zusammenführen:** Programm A und B wählen, alle Rezepte mit B nutzen danach A, B wird gelöscht.
 - Neue Programme entstehen nur im Rezept, nicht im Admin-Tool.
 
+### Reiter Schlagwörter
+
+- Tabelle: Name, Kurzname (Filter-Link im Frontend), Rezepte (Anzahl, Link zur gefilterten Liste). Suche und Filter „nur unbenutzte“.
+- Neu anlegen ist möglich, z. B. als Vorschlagsliste für Redakteure.
+- Umbenennen direkt in der Zeile. Ein bereits vorhandener Name führt nach Rückfrage zusammen.
+- Zusammenführen: mehrere markieren, eines als Ziel wählen.
+- Löschen auch bei Nutzung, nach Bestätigung („wird aus X Rezepten entfernt“). Aufräumen löscht alle unbenutzten.
+
 ## Kategorien und Schlagwörter
 
 - Baum mit einstellbarer Höchsttiefe (Standard 3).

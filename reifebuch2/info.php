@@ -10,7 +10,7 @@
 $module_directory   = 'reifebuch2';
 $module_name        = 'ReifeBuch 2';
 $module_function    = 'page, tool';
-$module_version     = '2.0.0-dev.6';
+$module_version     = '2.0.0-dev.7';
 $module_platform    = '1.7.0';
 $module_author      = 'Jürgen Auerbach';
 $module_license     = 'GNU General Public License v2';
@@ -18,6 +18,13 @@ $module_description = 'Recipe book with categories, tags, ingredients, preparati
 
 /**
  * CHANGE LOG
+ *
+ * v2.0.0-dev.7 - 2026/12/28
+ *         * stage 3b, part 3: tab "method" — groups like the ingredients,
+ *           steps numbered across all groups, plain text with optional
+ *           duration and temperature; "paste a list" (paragraphs or lines,
+ *           numbering removed); steps keep their ids when saved, so images
+ *           can point to them; the view shows the steps
  *
  * v2.0.0-dev.6 - 2026/12/28
  *         * ingredients on narrow screens: rows stack (quantity, unit, fixed

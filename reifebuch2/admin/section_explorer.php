@@ -133,6 +133,7 @@ function rb2_section_explorer(Database $db, Admin $admin, int $pageId, int $sect
             'cats'     => $cats,
             'tags'     => Rb2Recipes::tagsOf($db, $recipeId),
             'ing'      => array_values(array_filter(Rb2Ingredients::load($db, $recipeId), fn (array $g): bool => $g['rows'] !== [])),
+            'steps'    => rb2_number_steps(array_values(array_filter(Rb2Steps::load($db, $recipeId), fn (array $g): bool => $g['rows'] !== []))),
             'base'     => $recipe['base_qty'] === null ? '' : trim(Rb2RecipeForm::formatNumber((float) $recipe['base_qty']) . ' ' . $recipe['base_unit']),
             'updated'  => rb2_explorer_date((int) $recipe['updated_at']),
             'updated_name' => (string) $db->fetchValue('SELECT `display_name` FROM `{TP}users` WHERE `user_id` = ?', [(int) $recipe['updated_by']]),
@@ -243,6 +244,10 @@ function rb2_recipe_form_vars(Database $db, Admin $admin, int $sectionId, ?array
             $target = 'ing-' . $m[1] . '-name';
         } elseif (str_starts_with($field, 'ingg.')) {
             $target = 'ingg-' . substr($field, 5) . '-title';
+        } elseif (preg_match('/^step\.(\d+)$/', $field, $m)) {
+            $target = 'step-' . $m[1] . '-text';
+        } elseif (str_starts_with($field, 'stepg.')) {
+            $target = 'stepg-' . substr($field, 6) . '-title';
         }
         $list[] = ['text' => $msg, 'target' => $target !== '' ? $fid . $target : '', 'tab' => $tab];
     }
@@ -268,6 +273,9 @@ function rb2_recipe_form_vars(Database $db, Admin $admin, int $sectionId, ?array
     $units = rb2_setting('units');
     $units = is_array($units) ? $units : array_filter(array_map('trim', explode(',', (string) $units)));
 
+    $values['step'] = rb2_number_steps($values['step']);
+    $stepCount = array_sum(array_map(fn (array $g): int => count($g['rows']), $values['step']));
+
     $program  = $recipe ? (int) $recipe['program_id'] : 0;
     $ripeHours = Rb2RecipeForm::programHours($db, $program);
 
@@ -282,6 +290,9 @@ function rb2_recipe_form_vars(Database $db, Admin $admin, int $sectionId, ?array
         'form_errors'  => $text,
         'error_list'   => $list,
         'blank_rows'   => Rb2Ingredients::BLANK_ROWS,
+        'step_blank'   => Rb2Steps::BLANK_ROWS,
+        'step_count'   => $stepCount,
+        'step_next'    => 1 + max([-1, ...array_merge(...array_map(fn (array $g): array => array_column($g['rows'], 'n'), $values['step']))]),
         'ing_next'     => 1 + max([-1, ...array_merge(...array_map(fn (array $g): array => array_column($g['rows'], 'n'), $values['ing']))]),
         'tab_errors'   => $tabErrors,
         'first_tab'    => $firstTab,
@@ -302,6 +313,20 @@ function rb2_recipe_form_vars(Database $db, Admin $admin, int $sectionId, ?array
         'teaser_max'   => Rb2RecipeForm::TEASER_MAX,
         'is_new'       => $recipe === null,
     ];
+}
+
+/** Steps get "pos", their number across all groups. */
+function rb2_number_steps(array $groups): array
+{
+    $pos = 0;
+    foreach ($groups as &$g) {
+        foreach ($g['rows'] as &$r) {
+            $r['pos'] = ++$pos;
+        }
+        unset($r);
+    }
+    unset($g);
+    return $groups;
 }
 
 /** 1590 minutes → "1 Tg. 2 Std. 30 Min."; '–' for 0. */

@@ -7,8 +7,9 @@
  * - question before a recipe is deleted
  * - the recipe form: tabs (first one with an error opens), filter and main
  *   category in the category list, tags as chips, total time as you type
- * - ingredients: add/remove rows and groups, order by grip (drag or arrow
- *   keys, also into the next group), preview of "paste a list"
+ * - ingredients and steps: add/remove rows and groups, order by grip (drag
+ *   or arrow keys, also into the next group), preview of "paste a list";
+ *   steps are numbered across all groups
  *
  * Everything works without this file too, then without the question.
  *
@@ -272,11 +273,12 @@
         }
     });
 
-    // ══ ingredients ═══════════════════════════════════════════════════════
-    document.querySelectorAll('[data-rb2-recipe-form]').forEach(function (form) {
-        var box = form.querySelector('[data-rb2-ing]');
-        if (!box) { return; }
+    // ══ ingredients and steps: lists of rows in groups ════════════════════
+    document.querySelectorAll('[data-rb2-recipe-form] [data-rb2-list]').forEach(function (box) {
+        var form = box.closest('form');
         var panel = box.closest('[data-panel]');
+        var fields = (box.getAttribute('data-fields') || '').split(',');
+        var numbered = box.hasAttribute('data-numbered');
         var live = form.closest('.rb2-content') ? form.closest('.rb2-content').querySelector('.rb2-live') : null;
         var next = parseInt(box.getAttribute('data-next'), 10) || 1000;
         var newKey = 0;
@@ -292,7 +294,18 @@
         function groups() { return Array.prototype.slice.call(box.querySelectorAll('.rb2-ing-group')); }
         function rowsOf(tbody) { return Array.prototype.filter.call(tbody.children, function (tr) { return tr.hasAttribute('data-n'); }); }
         function isEmpty(tr) {
-            return Array.prototype.every.call(tr.querySelectorAll('input[type="text"]'), function (i) { return i.value.trim() === ''; });
+            return Array.prototype.every.call(tr.querySelectorAll('input[type="text"], textarea'), function (i) { return i.value.trim() === ''; });
+        }
+        // steps: numbers across all groups, also in the names for screen readers
+        function renumber() {
+            if (!numbered) { return; }
+            var tpl = box.getAttribute('data-step-label') || '%d';
+            box.querySelectorAll('tr[data-n]').forEach(function (tr, i) {
+                var num = tr.querySelector('[data-step-num]');
+                if (num) { num.textContent = String(i + 1); }
+                var t = tr.querySelector('[data-step-text]');
+                if (t) { t.setAttribute('aria-label', tpl.replace('%d', i + 1)); }
+            });
         }
         function show(root) {
             root.querySelectorAll('[data-js]').forEach(function (el) { el.hidden = false; });
@@ -309,6 +322,7 @@
             tr.querySelector('[data-group-of]').value = tbody.closest('.rb2-ing-group').getAttribute('data-key');
         }
         function labelGroups() {
+            renumber();
             groups().forEach(function (g, i) {
                 var lg = g.querySelector('legend');
                 if (lg) { lg.textContent = msg('group-label').replace('%d', i + 1); }
@@ -334,11 +348,13 @@
             var tr = holder.querySelector('tr');
             show(tr);
             if (values) {
-                ['qty', 'unit', 'name', 'hint'].forEach(function (k) {
-                    tr.querySelector('[name$="[' + k + ']"]').value = values[k] || '';
+                fields.forEach(function (k) {
+                    var el = tr.querySelector('[name$="[' + k + ']"]');
+                    if (el) { el.value = values[k] || ''; }
                 });
             }
             tbody.appendChild(tr);
+            renumber();
             return tr;
         }
         function newGroup(title) {
@@ -358,16 +374,18 @@
             var btn = ev.target.closest('button');
             if (!btn) { return; }
             if (btn.hasAttribute('data-add-row')) {
-                newRow(btn.closest('.rb2-ing-group').querySelector('[data-rows]')).querySelector('input[type="text"]').focus();
+                newRow(btn.closest('.rb2-ing-group').querySelector('[data-rows]')).querySelector('input[type="text"], textarea').focus();
             } else if (btn.hasAttribute('data-remove-row')) {
                 var tr = btn.closest('tr');
                 var focus = tr.nextElementSibling || tr.previousElementSibling;
                 var e = errOf(tr);
                 if (e) { e.remove(); }
+                var group = tr.closest('.rb2-ing-group');
                 tr.remove();
+                renumber();
                 say(msg('msg-row-removed'));
-                var target = focus && focus.hasAttribute('data-n') ? focus.querySelector('input[type="text"]') : btn.closest('.rb2-ing-group') ;
-                (target || box.closest('[data-panel]').querySelector('[data-add-group]')).focus();
+                var target = focus && focus.hasAttribute('data-n') ? focus.querySelector('input[type="text"], textarea') : group.querySelector('[data-add-row]');
+                (target || panel.querySelector('[data-add-group]')).focus();
             } else if (btn.hasAttribute('data-remove-group')) {
                 var g = btn.closest('.rb2-ing-group');
                 var filled = rowsOf(g.querySelector('[data-rows]')).some(function (r) { return !isEmpty(r); });
@@ -423,8 +441,11 @@
                 place(tr, other, up ? null : other.firstChild);
             }
             grip.focus();
+            renumber();
             var b = tr.parentNode;
-            var pos = rowsOf(b).indexOf(tr) + 1;
+            var pos = numbered
+                ? Array.prototype.indexOf.call(box.querySelectorAll('tr[data-n]'), tr) + 1
+                : rowsOf(b).indexOf(tr) + 1;
             var gnum = groups().indexOf(b.closest('.rb2-ing-group')) + 1;
             say(msg('msg-row-moved').replace('%d', pos).replace('%d', gnum));
         });
@@ -468,7 +489,7 @@
         });
 
         // ── paste a list: preview from the server, then take it ─────────────
-        var pasteField = panel.querySelector('textarea[name="ing_paste"]');
+        var pasteField = panel.querySelector('textarea[data-paste-field]');
         var out = panel.querySelector('[data-paste-out]');
         var items = [];
         function preview() {
@@ -477,8 +498,8 @@
                 var el = form.querySelector('input[name="' + n + '"]');
                 if (el) { body.append(n, el.value); }
             });
-            body.append('parse', '1');
-            body.append('ing_paste', pasteField.value);
+            body.append('parse', box.getAttribute('data-parse') || '1');
+            body.append(pasteField.name, pasteField.value);
             out.textContent = '';
             fetch(form.getAttribute('action'), { method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
                 .then(function (res) { return res.ok ? res.json() : Promise.reject(res.status); })
@@ -488,7 +509,7 @@
                     var table = document.createElement('table');
                     table.className = 'rb2-ing-table rb2-preview';
                     var head = table.createTHead().insertRow();
-                    ['qty', 'unit', 'name', 'hint'].forEach(function (k) {
+                    fields.forEach(function (k) {
                         var th = document.createElement('th');
                         th.textContent = form.getAttribute('data-label-' + k);
                         head.appendChild(th);
@@ -498,12 +519,12 @@
                         var row = tb.insertRow();
                         if (it.group !== undefined) {
                             var c = row.insertCell();
-                            c.colSpan = 4;
+                            c.colSpan = fields.length;
                             c.className = 'rb2-preview-group';
                             c.textContent = form.getAttribute('data-paste-group') + ': ' + it.group;
                             return;
                         }
-                        ['qty', 'unit', 'name', 'hint'].forEach(function (k) { row.insertCell().textContent = it[k]; });
+                        fields.forEach(function (k) { row.insertCell().textContent = it[k]; });
                     });
                     var takeBtn = document.createElement('button');
                     takeBtn.type = 'button';

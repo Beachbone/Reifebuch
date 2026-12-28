@@ -181,3 +181,27 @@
     .mod_reifebuch2 .rb2-row-err td:first-child { display: none; }
     .mod_reifebuch2 .rb2-ing-group-head { flex-wrap: wrap; }
 }
+
+/* tab method (stage 3b) */
+.mod_reifebuch2 .rb2-step-table tr[data-n] > td { padding-top: 8px; padding-bottom: 8px; border-top: 1px solid var(--border, #dde1e8); vertical-align: top; }
+.mod_reifebuch2 .rb2-step-table tr[data-n]:first-child > td { border-top: 0; }
+.mod_reifebuch2 .rb2-step-table .rb2-gripcell { padding-top: 10px; }
+.mod_reifebuch2 .rb2-stepnum { width: 2.2em; font-weight: 600; text-align: right; padding-top: 12px !important; }
+.mod_reifebuch2 .rb2-step-body textarea { width: 100%; box-sizing: border-box; }
+.mod_reifebuch2 .rb2-step-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; font-size: 13px; }
+.mod_reifebuch2 .rb2-step-meta label { font-weight: 400; margin: 0 0 0 4px; }
+.mod_reifebuch2 .rb2-step-meta label:first-child { margin-left: 0; }
+.mod_reifebuch2 .rb2-step-meta input { width: 5em; }
+.mod_reifebuch2 .rb2-suffix { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.mod_reifebuch2 .rb2-steps-show { padding-left: 1.6em; }
+.mod_reifebuch2 .rb2-steps-show li { margin-bottom: 8px; white-space: pre-line; }
+.mod_reifebuch2 .rb2-tagline { display: inline-flex; gap: 6px; margin-left: 6px; }
+/* the stacked layout is for ingredient rows only */
+@container rb2ing (max-width: 620px) {
+    .mod_reifebuch2 .rb2-step-table { display: table; }
+    .mod_reifebuch2 .rb2-step-table tbody { display: table-row-group; }
+    .mod_reifebuch2 .rb2-step-table tr[data-n] { display: table-row; }
+    .mod_reifebuch2 .rb2-step-table tr[data-n] > td { display: table-cell; padding: 8px 4px; }
+    .mod_reifebuch2 .rb2-step-table .rb2-row-err { display: table-row; }
+    .mod_reifebuch2 .rb2-step-table .rb2-row-err td { display: table-cell; }
+}

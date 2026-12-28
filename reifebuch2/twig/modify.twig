@@ -252,6 +252,19 @@
         </ul>
 {% endfor %}
 {% endif %}
+{% if recipe.steps %}
+        <h3>{{ L_('MOD_REIFEBUCH2:TAB_STEPS')|e }}</h3>
+{% for g in recipe.steps %}
+{% if g.title and recipe.steps|length > 1 %}
+        <h4>{{ g.title|e }}</h4>
+{% endif %}
+        <ol class="rb2-steps-show" start="{{ g.rows[0].pos }}">
+{% for r in g.rows %}
+            <li>{{ r.text|e }}{% if r.dq or r.temp %}<span class="rb2-tagline">{% if r.dq %}<span class="cp-badge">{{ r.dq|e }} {{ L_('MOD_REIFEBUCH2:UNIT_' ~ r.du)|e }}</span>{% endif %}{% if r.temp %}<span class="cp-badge">{{ r.temp|e }} °C</span>{% endif %}</span>{% endif %}</li>
+{% endfor %}
+        </ol>
+{% endfor %}
+{% endif %}
         <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:SHOW_NEXT')|e }}</p>
 {% else %}
 {% include 'recipe_form.twig' %}

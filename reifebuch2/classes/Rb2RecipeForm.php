@@ -40,6 +40,7 @@ final class Rb2RecipeForm
         $prefix = strtok($field, '.');
         return match ($prefix) {
             'ing', 'ingg' => 'ingredients',
+            'step', 'stepg' => 'steps',
             default       => self::TAB_OF[$field] ?? 'basics',
         };
     }
@@ -59,6 +60,7 @@ final class Rb2RecipeForm
                 'tags' => '', 'work_qty' => '', 'work_unit' => 'min', 'wait_qty' => '', 'wait_unit' => 'h',
                 'base_qty' => '', 'base_unit' => '', 'scalable' => 1, 'notes_internal' => '',
                 'ing' => [Rb2Ingredients::emptyGroup()], 'ing_paste' => '',
+                'step' => [Rb2Steps::emptyGroup()], 'step_paste' => '',
             ];
         }
         $id   = (int) $recipe['id'];
@@ -86,6 +88,8 @@ final class Rb2RecipeForm
             'notes_internal' => (string) $recipe['notes_internal'],
             'ing'          => Rb2Ingredients::load($db, $id),
             'ing_paste'    => '',
+            'step'         => Rb2Steps::load($db, $id),
+            'step_paste'   => '',
         ];
     }
 
@@ -118,6 +122,9 @@ final class Rb2RecipeForm
             'ing_present'  => !empty($in['ing_present']),
             'ing'          => Rb2Ingredients::read($in),
             'ing_paste'    => '',
+            'step_present' => !empty($in['step_present']),
+            'step'         => Rb2Steps::read($in),
+            'step_paste'   => '',
         ];
     }
 
@@ -214,6 +221,10 @@ final class Rb2RecipeForm
             [$data['_ing'], $ingErrors] = Rb2Ingredients::validate($f['ing']);
             $e += $ingErrors;
         }
+        if ($f['step_present'] ?? false) {
+            [$data['_step'], $stepErrors] = Rb2Steps::validate($f['step']);
+            $e += $stepErrors;
+        }
         return [$data, $e];
     }
 
@@ -225,7 +236,8 @@ final class Rb2RecipeForm
             $main = $data['_main'];
             $tags = $data['_tags'];
             $ing  = $data['_ing'] ?? null;
-            unset($data['_cats'], $data['_main'], $data['_tags'], $data['_ing']);
+            $step = $data['_step'] ?? null;
+            unset($data['_cats'], $data['_main'], $data['_tags'], $data['_ing'], $data['_step']);
 
             $now   = time();
             $table = rb2_table('recipes');
@@ -262,6 +274,9 @@ final class Rb2RecipeForm
             }
             if ($ing !== null) {
                 Rb2Ingredients::save($db, $id, $ing);
+            }
+            if ($step !== null) {
+                Rb2Steps::save($db, $id, $step);
             }
             return $id;
         });

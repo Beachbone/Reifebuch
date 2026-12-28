@@ -48,3 +48,36 @@
 .mod_reifebuch2 .rb2-delete { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border, #dde1e8); display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .mod_reifebuch2 .rb2-btn-danger:not([disabled]) { color: var(--danger, #b02a37); }
 .mod_reifebuch2 .rb2-btn[disabled] { opacity: .6; cursor: not-allowed; }
+
+/* explorer of the page section (stage 3) */
+.mod_reifebuch2 .rb2-leaves-toggle { display: flex; align-items: center; gap: 6px; font-weight: 400 !important; }
+.mod_reifebuch2 .rb2-leaf { display: none; }
+.mod_reifebuch2 .rb2-show-leaves .rb2-leaf,
+.mod_reifebuch2 .rb2-searching .rb2-leaf:not([hidden]) { display: block; }
+.mod_reifebuch2 .rb2-leaf .rb2-node { min-height: 30px; font-size: 13px; }
+.mod_reifebuch2 .rb2-leaf .fa { color: var(--text-dim, #555f6d); }
+.mod_reifebuch2 .rb2-path a { color: inherit; }
+.mod_reifebuch2 .rb2-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0; }
+.mod_reifebuch2 .rb2-filter label { display: inline-flex; align-items: center; gap: 6px; }
+.mod_reifebuch2 .rb2-list-count { margin-left: auto; color: var(--text-dim, #555f6d); }
+.mod_reifebuch2 .rb2-scroll { overflow-x: auto; }
+.mod_reifebuch2 .rb2-list td { vertical-align: middle; }
+.mod_reifebuch2 .rb2-pic { width: 56px; }
+.mod_reifebuch2 .rb2-pic img { display: block; width: 48px; height: 48px; object-fit: cover; border-radius: 4px; }
+.mod_reifebuch2 .rb2-nopic { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 4px; background: var(--surface3, #eceff4); color: var(--text-dim, #555f6d); }
+.mod_reifebuch2 .rb2-changed { white-space: nowrap; }
+.mod_reifebuch2 .rb2-row-actions { white-space: nowrap; text-align: right; }
+.mod_reifebuch2 .rb2-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 4px; background: none; color: var(--text, #1e2530); cursor: pointer; text-decoration: none; }
+.mod_reifebuch2 .rb2-icon:hover,
+.mod_reifebuch2 .rb2-icon:focus-visible { border-color: var(--border, #dde1e8); background: var(--surface3, #eceff4); }
+.mod_reifebuch2 .rb2-pages { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+.mod_reifebuch2 .rb2-pages a,
+.mod_reifebuch2 .rb2-pages span { min-width: 32px; padding: 4px 8px; text-align: center; border: 1px solid var(--border, #dde1e8); border-radius: 4px; }
+.mod_reifebuch2 .rb2-pages [aria-current] { font-weight: 600; background: var(--info-bg, #cfe2ff); }
+.mod_reifebuch2 .rb2-switch { display: flex; gap: 4px; }
+.mod_reifebuch2 .rb2-switch [aria-current] { font-weight: 600; box-shadow: inset 0 -3px 0 var(--accent, #447fbc); }
+.mod_reifebuch2 .rb2-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 16px 0; }
+.mod_reifebuch2 .rb2-facts dt { font-weight: 600; }
+.mod_reifebuch2 .rb2-facts dd { margin: 0; }
+.mod_reifebuch2 .rb2-empty { margin: 16px 0; color: var(--text-dim, #555f6d); }
+.mod_reifebuch2 .rb2-actions-form { display: none; }

@@ -1,0 +1,199 @@
+<?php
+/**
+ * ReifeBuch 2 — the explorer of the page section (backend): what modify.twig needs
+ *
+ * GET (all optional, the page stays admin/pages/modify.php?page_id=…):
+ *   rb2_cat     category: 0 = all recipes, -1 = recipes in no category
+ *   rb2_sub     1 = with subcategories (default), 0 = only this category
+ *   rb2_status  '' | draft | published
+ *   rb2_sort    title | updated
+ *   rb2_p       page of the list
+ *   rb2_recipe  an open recipe, rb2_view show | edit
+ *   rb2_new     a new recipe in this category (the form follows in the next step)
+ *
+ * @package   reifebuch2
+ * @copyright 2026 Jürgen Auerbach
+ * @license   GNU GPL v2 https://www.gnu.org/licenses/gpl-2.0.html
+ */
+
+defined('WB_PATH') or exit('Cannot access this file directly');
+
+require_once __DIR__ . '/tab_categories.php';   // rb2_category_nest()
+
+/** The state of the list, from GET or from the POST of an action (only known values). */
+function rb2_explorer_state(array $in): array
+{
+    $status = (string) ($in['rb2_status'] ?? '');
+    $sort   = (string) ($in['rb2_sort'] ?? '');
+    return [
+        'cat'    => max(-1, (int) ($in['rb2_cat'] ?? 0)),
+        'sub'    => ($in['rb2_sub'] ?? '1') === '0' ? 0 : 1,
+        'status' => in_array($status, Rb2Recipes::STATUSES, true) ? $status : '',
+        'sort'   => in_array($sort, Rb2Recipes::SORTS, true) ? $sort : 'title',
+        'p'      => max(1, (int) ($in['rb2_p'] ?? 1)),
+    ];
+}
+
+/** Address of the page section with this state (defaults are left out). */
+function rb2_explorer_url(int $pageId, int $sectionId, array $state, array $extra = []): string
+{
+    $q = ['page_id' => $pageId];
+    foreach (['cat' => 0, 'sub' => 1, 'status' => '', 'sort' => 'title', 'p' => 1] as $k => $default) {
+        if (isset($state[$k]) && $state[$k] !== $default) {
+            $q['rb2_' . $k] = $state[$k];
+        }
+    }
+    foreach ($extra as $k => $v) {
+        $q['rb2_' . $k] = $v;
+    }
+    return ADMIN_URL . '/pages/modify.php?' . http_build_query($q) . '#rb2_' . $sectionId;
+}
+
+function rb2_section_explorer(Database $db, Admin $admin, int $pageId, int $sectionId): array
+{
+    $state  = rb2_explorer_state($_GET);
+    $byId   = Rb2Categories::all($db);
+    $brief  = Rb2Recipes::brief($db);
+    $counts = Rb2Recipes::counts($byId, $brief);
+    $none   = Rb2Recipes::uncategorized($brief);
+    $map    = Rb2Categories::childMap($byId);
+
+    if ($state['cat'] > 0 && !isset($byId[$state['cat']])) {
+        $state['cat'] = 0;
+    }
+    if ($state['cat'] === -1 && $none === []) {
+        $state['cat'] = 0;
+    }
+
+    // recipes as leaves of the tree: [category id => [ {id, title, status} ]]
+    $leaves = [];
+    foreach ($brief as $r) {
+        foreach ($r['cats'] as $cid) {
+            $leaves[$cid][] = ['id' => $r['id'], 'title' => $r['title'], 'status' => $r['status']];
+        }
+    }
+    $flat = Rb2Categories::flat($byId);
+    foreach ($flat as &$c) {
+        $c['total']  = $counts[$c['id']] ?? 0;
+        $c['leaves'] = $leaves[$c['id']] ?? [];
+    }
+    unset($c);
+
+    $listState = $state;
+    unset($listState['p']);
+    $urlOf = fn (array $extra = [], ?array $st = null): string => rb2_explorer_url($pageId, $sectionId, $st ?? $listState, $extra);
+
+    $vars = [
+        'section_id'  => $sectionId,
+        'page_id'     => $pageId,
+        'state'       => $state,
+        'tree'        => rb2_category_nest($flat),
+        'total'       => count($brief),
+        'uncat_count' => count($none),
+        'uncat_list'  => array_map(fn (int $id): array => $brief[$id], $none),
+        'url_all'     => $urlOf([], ['cat' => 0] + $listState),
+        'url_uncat'   => $urlOf([], ['cat' => -1] + $listState),
+        'save_url'    => WB_URL . '/modules/' . RB2_DIR . '/admin/recipes_save.php',
+        'ftan'        => $admin->getFTAN(),
+        'is_admin'    => $admin->isAdmin(),
+        'tool_url'    => rb2_tool_url('categories'),
+        'show_program'=> (int) rb2_setting('use_programs') === 1,
+        'mode'        => 'list',
+    ];
+    // tree links keep the list state; "rb2_cat=" is appended by the template
+    $vars['url_tree'] = ADMIN_URL . '/pages/modify.php?' . http_build_query(['page_id' => $pageId]
+        + array_filter(['rb2_sub' => $listState['sub'] ? null : 0, 'rb2_status' => $listState['status'] ?: null,
+                        'rb2_sort' => $listState['sort'] === 'title' ? null : $listState['sort']], fn ($v) => $v !== null));
+    $vars['anchor'] = '#rb2_' . $sectionId;
+    $pathOf = fn (int $id): array => array_map(fn (int $c): array => ['id' => $c, 'name' => $byId[$c]['name']], Rb2Categories::path($byId, $id));
+
+    $pageLink = (string) $db->fetchValue('SELECT `link` FROM `{TP}pages` WHERE `page_id` = ?', [$pageId]);
+    $viewBase = $pageLink !== '' ? $admin->page_link($pageLink) : '';
+
+    $recipeId = (int) ($_GET['rb2_recipe'] ?? 0);
+    $recipe   = $recipeId ? Rb2Recipes::get($db, $recipeId) : null;
+
+    if ($recipe !== null) {
+        // one recipe: show or edit; the tree marks its main category
+        $cats = Rb2Recipes::categoriesOf($db, $recipeId);
+        $main = $cats ? (int) $cats[0]['id'] : 0;
+        if ($state['cat'] === 0 || ($state['cat'] > 0 && !in_array($state['cat'], array_map('intval', array_column($cats, 'id')), true))) {
+            $state['cat'] = $main;
+            $listState['cat'] = $main;
+        }
+        $vars['mode']   = ($_GET['rb2_view'] ?? '') === 'edit' ? 'edit' : 'show';
+        $vars['state']  = $state;
+        $vars['recipe'] = [
+            'id'       => $recipeId,
+            'title'    => $recipe['title'],
+            'slug'     => $recipe['slug'],
+            'status'   => $recipe['status'],
+            'teaser'   => $recipe['teaser'],
+            'program'  => $recipe['program_id'] ? (string) $db->fetchValue('SELECT `name` FROM `' . rb2_table('programs') . '` WHERE `id` = ?', [(int) $recipe['program_id']]) : '',
+            'cats'     => $cats,
+            'tags'     => Rb2Recipes::tagsOf($db, $recipeId),
+            'updated'  => rb2_explorer_date((int) $recipe['updated_at']),
+            'updated_name' => (string) $db->fetchValue('SELECT `display_name` FROM `{TP}users` WHERE `user_id` = ?', [(int) $recipe['updated_by']]),
+            'view_url' => $viewBase !== '' ? $viewBase . '?recipe=' . rawurlencode($recipe['slug']) : '',
+        ];
+        $vars['path']     = $main ? $pathOf($main) : [];
+        $vars['url_show'] = $urlOf(['recipe' => $recipeId], $listState);
+        $vars['url_edit'] = $urlOf(['recipe' => $recipeId, 'view' => 'edit'], $listState);
+        $vars['url_back'] = $urlOf([], $listState);
+        return $vars;
+    }
+
+    if (isset($_GET['rb2_new'])) {
+        $newCat = (int) $_GET['rb2_new'];
+        $vars['mode']     = 'new';
+        $vars['state']    = ['cat' => isset($byId[$newCat]) ? $newCat : 0] + $state;
+        $vars['path']     = isset($byId[$newCat]) ? $pathOf($newCat) : [];
+        $vars['url_back'] = $urlOf([], ['cat' => $vars['state']['cat']] + $listState);
+        return $vars;
+    }
+
+    // the list
+    if ($state['cat'] > 0) {
+        $cats = $state['sub'] ? Rb2Categories::subtree($map, $state['cat']) : [$state['cat']];
+        $vars['path'] = $pathOf($state['cat']);
+        $vars['cat_name']  = $byId[$state['cat']]['name'];
+        $vars['cat_has_children'] = !empty($map[$state['cat']]);
+    } else {
+        $cats = $state['cat'] === -1 ? [] : null;
+        $vars['path'] = [];
+    }
+    $list = Rb2Recipes::listing($db, ['cats' => $cats,
+        'status' => $state['status'], 'sort' => $state['sort'], 'page' => $state['p']]);
+
+    foreach ($list['rows'] as &$row) {
+        $row['url_show']   = $urlOf(['recipe' => $row['id']]);
+        $row['url_edit']   = $urlOf(['recipe' => $row['id'], 'view' => 'edit']);
+        $row['view_url']   = $viewBase !== '' ? $viewBase . '?recipe=' . rawurlencode($row['slug']) : '';
+        $row['image_url']  = $row['image'] ? WB_URL . MEDIA_DIRECTORY . '/' . str_replace('%2F', '/', rawurlencode($row['image'])) : '';
+        $row['updated']    = rb2_explorer_date($row['updated_at']);
+    }
+    unset($row);
+
+    $pages = [];
+    for ($p = 1; $p <= $list['pages']; $p++) {
+        $pages[] = ['n' => $p, 'url' => rb2_explorer_url($pageId, $sectionId, ['p' => $p] + $listState), 'current' => $p === $list['page']];
+    }
+
+    $vars['state']['p'] = $list['page'];
+    $vars['rows']       = $list['rows'];
+    $vars['list_total'] = $list['total'];
+    $vars['pages']      = $list['pages'] > 1 ? $pages : [];
+    $vars['url_new']    = $urlOf(['new' => max(0, $state['cat'])]);
+    $vars['filter_url'] = ADMIN_URL . '/pages/modify.php';
+    return $vars;
+}
+
+/** Date and time in the format of the user, '' for 0. */
+function rb2_explorer_date(int $ts): string
+{
+    if ($ts <= 0) {
+        return '';
+    }
+    $offset = defined('TIMEZONE') ? (int) TIMEZONE : 0;
+    return gmdate((defined('DATE_FORMAT') ? DATE_FORMAT : 'd.m.Y') . ' ' . (defined('TIME_FORMAT') ? TIME_FORMAT : 'H:i'), $ts + $offset);
+}

@@ -276,6 +276,8 @@ Code im Ordner `reifebuch2/` auf dem Zweig `v2`, ZIP mit `tools/build.sh` (lande
 1. Grundgerüst: info, precheck (WBCE ≥ 1.7.0, PHP ≥ 8.1), install/upgrade/uninstall, Tabellen, Einstellungen, Sprachen DE/EN, leerer Seitenabschnitt, Admin-Tool mit Reitern ✔ (2.0.0-dev.1)
 2. Kategorien im Admin-Tool: Baum mit Suche, Reihenfolge per Ziehen oder Pfeiltasten am Griff, Formular mit Kurzname (alte Adressen gemerkt), Ebene, Bild, Beschreibung, Sichtbarkeit; Löschen nur wenn leer ✔ (2.0.0-dev.2)
 3. Rezept im Seitenabschnitt: Explorer, Formular, Bilder, Schlagwörter
+   - 3a Explorer: Baum mit „Alle Rezepte“, Kategorien (Zahl ohne Doppelte) und „Ohne Kategorie“, Suche, Rezepte als Blätter; Liste mit Statusfilter, Sortierung, Schalter „Mit Unterkategorien“, 50 je Seite; Duplizieren (Kopie als Entwurf, gleiches Reifeprogramm) und Löschen; Rezept nur lesend ✔ (2.0.0-dev.3)
+   - 3b Formular mit Reitern; Bilder (beim Duplizieren mitkopieren, beim Löschen entfernen), Schlagwörter
 4. Reifeprogramme: Rezept-Reiter, Admin-Reiter, Ausgabe `format=reifpi`, danach reifpi anpassen
 5. Frontend
 6. Export/Import und Demo-Inhalte

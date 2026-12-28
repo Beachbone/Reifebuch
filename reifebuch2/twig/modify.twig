@@ -1,25 +1,270 @@
 {#
-    reifebuch2/twig/modify.twig — the page section in the backend.
-    Stage 1: frame of the explorer (tree left, content right), no data yet.
+    reifebuch2/twig/modify.twig — the page section in the backend: the explorer.
 
-    section_id, recipe_count, is_admin, tool_url
+    Left the tree (all recipes, the categories, recipes in no category; recipes
+    as leaves on demand), right depending on `mode`:
+      list   path, filter, table of recipes, pages
+      show   one recipe, read only (with switch to edit)
+      edit   the form (follows in the next step)
+      new    a new recipe in the chosen category (form follows)
+
+    Variables: see admin/section_explorer.php. The core's Twig does not escape:
+    every value goes through |e.
 #}
-<section class="cp-main mod_reifebuch2" id="rb2_{{ section_id }}">
-    <div class="rb2-explorer">
-        <nav class="rb2-tree" aria-label="{{ L_('MOD_REIFEBUCH2:TREE')|e }}">
-            <ul role="tree">
-                <li role="treeitem" aria-selected="true"><span class="rb2-node"><i class="fa fa-book" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:ALL_RECIPES')|e }} <span class="rb2-count">{{ recipe_count }}</span></span></li>
-            </ul>
-        </nav>
-        <div class="rb2-content">
-            <h2>{{ L_('MOD_REIFEBUCH2:ALL_RECIPES')|e }}</h2>
-{% if recipe_count == 0 %}
-            <p>{{ L_('MOD_REIFEBUCH2:EMPTY_BOOK')|e }}</p>
+{% macro leaf(r, url_tree, anchor, sel) %}
+            <li class="rb2-leaf" data-leaf>
+                <div class="rb2-node{{ r.id == sel ? ' is-current' }}">
+                    <a href="{{ url_tree|e }}&amp;rb2_recipe={{ r.id }}{{ anchor }}"{{ r.id == sel ? ' aria-current="page"' }}>
+                        <i class="fa fa-file-text-o" aria-hidden="true"></i>
+                        <span class="rb2-name">{{ r.title|e }}</span>
+{% if r.status == 'draft' %}
+                        <span class="cp-badge cp-badge--draft">{{ L_('MOD_REIFEBUCH2:STATUS_draft')|e }}</span>
 {% endif %}
-            <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:COMING_IN', 3)|e }}</p>
-{% if is_admin %}
-            <p><a href="{{ tool_url|e }}"><i class="fa fa-cog" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:ADMIN_TOOL')|e }}</a></p>
+                    </a>
+                </div>
+            </li>
+{% endmacro %}
+{% macro node(c, v) %}
+    <li data-id="{{ c.id }}">
+        <div class="rb2-node{{ c.id == v.state.cat and v.mode != 'show' and v.mode != 'edit' ? ' is-current' }}">
+            <a href="{{ v.url_tree|e }}&amp;rb2_cat={{ c.id }}{{ v.anchor }}"{{ c.id == v.state.cat and v.mode == 'list' ? ' aria-current="page"' }}>
+                <i class="fa {{ c.children ? 'fa-folder-open' : 'fa-folder' }}" aria-hidden="true"></i>
+                <span class="rb2-name">{{ c.name|e }}</span>
+{% if not c.visible %}
+                <span class="cp-badge cp-badge--draft">{{ L_('MOD_REIFEBUCH2:HIDDEN')|e }}</span>
 {% endif %}
+            </a>
+            <span class="rb2-count" title="{{ L_('MOD_REIFEBUCH2:COUNT_HINT')|e }}">{{ c.total }}</span>
         </div>
+{% if c.children or c.leaves %}
+        <ul>
+{% for child in c.children %}
+            {{ _self.node(child, v) }}
+{% endfor %}
+{% for r in c.leaves %}
+            {{ _self.leaf(r, v.url_tree, v.anchor, v.recipe.id ?? 0) }}
+{% endfor %}
+        </ul>
+{% endif %}
+    </li>
+{% endmacro %}
+{% set v = _context %}
+{% set sel_recipe = recipe.id ?? 0 %}
+<section class="cp-main mod_reifebuch2" id="rb2_{{ section_id }}">
+<div class="rb2-explorer" data-rb2-explorer>
+
+    <nav class="rb2-tree" aria-label="{{ L_('MOD_REIFEBUCH2:TREE')|e }}">
+        <div class="rb2-tree-head">
+            <label for="rb2-search-{{ section_id }}">{{ L_('MOD_REIFEBUCH2:TREE_SEARCH_RECIPES')|e }}</label>
+            <input type="search" id="rb2-search-{{ section_id }}" class="rb2-tree-search" autocomplete="off">
+            <label class="rb2-leaves-toggle"><input type="checkbox" data-rb2-leaves> {{ L_('MOD_REIFEBUCH2:SHOW_RECIPES')|e }}</label>
+        </div>
+        <ul class="rb2-tree-list">
+            <li>
+                <div class="rb2-node{{ state.cat == 0 and mode == 'list' ? ' is-current' }}">
+                    <a href="{{ url_all|e }}"{{ state.cat == 0 and mode == 'list' ? ' aria-current="page"' }}>
+                        <i class="fa fa-book" aria-hidden="true"></i>
+                        <span class="rb2-name">{{ L_('MOD_REIFEBUCH2:ALL_RECIPES')|e }}</span>
+                    </a>
+                    <span class="rb2-count">{{ total }}</span>
+                </div>
+{% if tree %}
+                <ul>
+{% for c in tree %}
+                    {{ _self.node(c, v) }}
+{% endfor %}
+                </ul>
+{% endif %}
+            </li>
+{% if uncat_count %}
+            <li data-id="-1">
+                <div class="rb2-node{{ state.cat == -1 and mode == 'list' ? ' is-current' }}">
+                    <a href="{{ url_uncat|e }}"{{ state.cat == -1 and mode == 'list' ? ' aria-current="page"' }}>
+                        <i class="fa fa-inbox" aria-hidden="true"></i>
+                        <span class="rb2-name">{{ L_('MOD_REIFEBUCH2:UNCATEGORIZED')|e }}</span>
+                    </a>
+                    <span class="rb2-count">{{ uncat_count }}</span>
+                </div>
+                <ul>
+{% for r in uncat_list %}
+                    {{ _self.leaf(r, url_tree, anchor, sel_recipe) }}
+{% endfor %}
+                </ul>
+            </li>
+{% endif %}
+        </ul>
+        <p class="rb2-hint rb2-tree-empty" hidden>{{ L_('MOD_REIFEBUCH2:TREE_NO_HIT')|e }}</p>
+{% if not tree %}
+        <p class="rb2-hint">{{ L_('MOD_REIFEBUCH2:NO_CATEGORIES_YET')|e }}{% if is_admin %} <a href="{{ tool_url|e }}">{{ L_('MOD_REIFEBUCH2:ADMIN_TOOL')|e }}</a>{% endif %}</p>
+{% elseif is_admin %}
+        <p class="rb2-hint"><a href="{{ tool_url|e }}"><i class="fa fa-cog" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:EDIT_CATEGORIES')|e }}</a></p>
+{% endif %}
+    </nav>
+
+    <div class="rb2-content">
+{% if path or mode != 'list' or state.cat != 0 %}
+        <nav class="rb2-path" aria-label="{{ L_('MOD_REIFEBUCH2:PATH')|e }}">
+            <a href="{{ url_all|e }}">{{ L_('MOD_REIFEBUCH2:ALL_RECIPES')|e }}</a>
+{% for p in path %}
+            <span aria-hidden="true">›</span>
+            <a href="{{ url_tree|e }}&amp;rb2_cat={{ p.id }}{{ anchor }}">{{ p.name|e }}</a>
+{% endfor %}
+{% if state.cat == -1 %}
+            <span aria-hidden="true">›</span>
+            <a href="{{ url_uncat|e }}">{{ L_('MOD_REIFEBUCH2:UNCATEGORIZED')|e }}</a>
+{% endif %}
+        </nav>
+{% endif %}
+
+{# the actions duplicate and delete: one form, the button says what and which #}
+        <form class="rb2-actions-form" action="{{ save_url|e }}" method="post" id="rb2-act-{{ section_id }}">
+            {{ ftan }}
+            <input type="hidden" name="page_id" value="{{ page_id }}">
+            <input type="hidden" name="section_id" value="{{ section_id }}">
+            <input type="hidden" name="rb2_cat" value="{{ state.cat }}">
+            <input type="hidden" name="rb2_sub" value="{{ state.sub }}">
+            <input type="hidden" name="rb2_status" value="{{ state.status|e }}">
+            <input type="hidden" name="rb2_sort" value="{{ state.sort|e }}">
+            <input type="hidden" name="rb2_p" value="{{ state.p }}">
+        </form>
+
+{% if mode == 'list' %}
+        <div class="rb2-form-head">
+            <h2>{% if state.cat > 0 %}{{ cat_name|e }}{% elseif state.cat == -1 %}{{ L_('MOD_REIFEBUCH2:UNCATEGORIZED')|e }}{% else %}{{ L_('MOD_REIFEBUCH2:ALL_RECIPES')|e }}{% endif %}</h2>
+            <a class="button rb2-btn" href="{{ url_new|e }}"><i class="fa fa-plus" aria-hidden="true"></i> {{ state.cat > 0 ? L_('MOD_REIFEBUCH2:NEW_RECIPE_HERE')|e : L_('MOD_REIFEBUCH2:NEW_RECIPE')|e }}</a>
+        </div>
+
+        <form class="cp-toolbar rb2-filter" action="{{ filter_url|e }}#rb2_{{ section_id }}" method="get" data-rb2-filter>
+            <input type="hidden" name="page_id" value="{{ page_id }}">
+            <input type="hidden" name="rb2_cat" value="{{ state.cat }}">
+            <label>{{ L_('MOD_REIFEBUCH2:STATUS')|e }}
+                <select name="rb2_status">
+                    <option value="">{{ L_('MOD_REIFEBUCH2:ALL_STATUSES')|e }}</option>
+{% for s in ['draft', 'published'] %}
+                    <option value="{{ s }}"{{ state.status == s ? ' selected' }}>{{ L_('MOD_REIFEBUCH2:STATUS_' ~ s)|e }}</option>
+{% endfor %}
+                </select>
+            </label>
+            <label>{{ L_('MOD_REIFEBUCH2:SORT')|e }}
+                <select name="rb2_sort">
+{% for s in ['title', 'updated'] %}
+                    <option value="{{ s }}"{{ state.sort == s ? ' selected' }}>{{ L_('MOD_REIFEBUCH2:SORT_' ~ s)|e }}</option>
+{% endfor %}
+                </select>
+            </label>
+{% if state.cat > 0 and cat_has_children %}
+            {# unchecked sends only the hidden 0, checked sends 0 and then 1: the last one counts #}
+            <input type="hidden" name="rb2_sub" value="0">
+            <label class="rb2-inline"><input type="checkbox" name="rb2_sub" value="1"{{ state.sub ? ' checked' }}> {{ L_('MOD_REIFEBUCH2:WITH_SUB')|e }}</label>
+{% else %}
+            <input type="hidden" name="rb2_sub" value="{{ state.sub }}">
+{% endif %}
+            <button type="submit" class="button rb2-apply">{{ L_('MOD_REIFEBUCH2:APPLY')|e }}</button>
+            <span class="rb2-list-count">{{ L_('MOD_REIFEBUCH2:LIST_COUNT')|format(list_total)|e }}</span>
+        </form>
+
+{% if rows %}
+        <div class="cp-card rb2-scroll">
+            <table class="cp-table table-hover rb2-list">
+                <thead>
+                    <tr>
+                        <th class="rb2-pic"><span class="sr-only">{{ L_('MOD_REIFEBUCH2:IMAGE')|e }}</span></th>
+                        <th>{{ L_('MOD_REIFEBUCH2:TITLE')|e }}</th>
+                        <th>{{ L_('MOD_REIFEBUCH2:STATUS')|e }}</th>
+{% if show_program %}
+                        <th class="md-hide">{{ L_('MOD_REIFEBUCH2:PROGRAM')|e }}</th>
+{% endif %}
+                        <th class="md-hide">{{ L_('MOD_REIFEBUCH2:CHANGED')|e }}</th>
+                        <th><span class="sr-only">{{ L_('MOD_REIFEBUCH2:ACTIONS')|e }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+{% for r in rows %}
+                    <tr>
+                        <td class="rb2-pic">{% if r.image_url %}<img src="{{ r.image_url|e }}" alt="" loading="lazy" width="48" height="48">{% else %}<span class="rb2-nopic" aria-hidden="true"><i class="fa fa-picture-o"></i></span>{% endif %}</td>
+                        <td><a href="{{ r.url_show|e }}">{{ r.title|e }}</a></td>
+                        <td><span class="cp-badge {{ r.status == 'published' ? 'cp-badge--live' : 'cp-badge--draft' }}">{{ L_('MOD_REIFEBUCH2:STATUS_' ~ (r.status == 'published' ? 'published' : 'draft'))|e }}</span></td>
+{% if show_program %}
+                        <td class="md-hide">{{ r.program ? r.program|e : '–' }}</td>
+{% endif %}
+                        <td class="md-hide rb2-changed">{{ r.updated|e }}{% if r.updated_name %}<br><span class="rb2-hint">{{ r.updated_name|e }}</span>{% endif %}</td>
+                        <td class="rb2-row-actions">
+                            <a class="rb2-icon" href="{{ r.url_edit|e }}" title="{{ L_('MOD_REIFEBUCH2:EDIT')|e }}" aria-label="{{ L_('MOD_REIFEBUCH2:EDIT_X')|format(r.title)|e }}"><i class="fa fa-pencil" aria-hidden="true"></i></a>
+{% if r.view_url %}
+                            <a class="rb2-icon" href="{{ r.view_url|e }}" target="_blank" rel="noopener" title="{{ L_('MOD_REIFEBUCH2:VIEW')|e }}" aria-label="{{ L_('MOD_REIFEBUCH2:VIEW_X')|format(r.title)|e }}"><i class="fa fa-external-link" aria-hidden="true"></i></a>
+{% endif %}
+                            <button type="submit" form="rb2-act-{{ section_id }}" class="rb2-icon" name="duplicate" value="{{ r.id }}" title="{{ L_('MOD_REIFEBUCH2:DUPLICATE')|e }}" aria-label="{{ L_('MOD_REIFEBUCH2:DUPLICATE_X')|format(r.title)|e }}"><i class="fa fa-files-o" aria-hidden="true"></i></button>
+                            <button type="submit" form="rb2-act-{{ section_id }}" class="rb2-icon rb2-btn-danger" name="delete" value="{{ r.id }}" data-confirm="{{ L_('MOD_REIFEBUCH2:CONFIRM_RECIPE_DELETE')|format(r.title)|e }}" title="{{ L_('MOD_REIFEBUCH2:DELETE')|e }}" aria-label="{{ L_('MOD_REIFEBUCH2:DELETE_X')|format(r.title)|e }}"><i class="fa fa-trash" aria-hidden="true"></i></button>
+                        </td>
+                    </tr>
+{% endfor %}
+                </tbody>
+            </table>
+        </div>
+{% if pages %}
+        <nav class="rb2-pages" aria-label="{{ L_('MOD_REIFEBUCH2:PAGES')|e }}">
+{% for p in pages %}
+            {% if p.current %}<span aria-current="page">{{ p.n }}</span>{% else %}<a href="{{ p.url|e }}">{{ p.n }}</a>{% endif %}
+{% endfor %}
+        </nav>
+{% endif %}
+{% elseif total == 0 %}
+        <p class="rb2-empty">{{ L_('MOD_REIFEBUCH2:EMPTY_BOOK')|e }}</p>
+{% elseif state.status %}
+        <p class="rb2-empty">{{ L_('MOD_REIFEBUCH2:NO_RECIPES_FILTER')|e }}</p>
+{% else %}
+        <p class="rb2-empty">{{ L_('MOD_REIFEBUCH2:NO_RECIPES_HERE')|e }}</p>
+{% endif %}
+
+{% elseif mode == 'show' or mode == 'edit' %}
+        <div class="rb2-form-head">
+            <h2>{{ recipe.title|e }} <span class="cp-badge {{ recipe.status == 'published' ? 'cp-badge--live' : 'cp-badge--draft' }}">{{ L_('MOD_REIFEBUCH2:STATUS_' ~ (recipe.status == 'published' ? 'published' : 'draft'))|e }}</span></h2>
+            <nav class="rb2-switch" aria-label="{{ L_('MOD_REIFEBUCH2:RECIPE_VIEW')|e }}">
+                <a class="button" href="{{ url_show|e }}"{{ mode == 'show' ? ' aria-current="page"' }}><i class="fa fa-eye" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:SHOW')|e }}</a>
+                <a class="button" href="{{ url_edit|e }}"{{ mode == 'edit' ? ' aria-current="page"' }}><i class="fa fa-pencil" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:EDIT')|e }}</a>
+            </nav>
+        </div>
+{% if mode == 'show' %}
+        <dl class="rb2-facts">
+            <dt>{{ L_('MOD_REIFEBUCH2:CATEGORIES')|e }}</dt>
+            <dd>{% for c in recipe.cats %}{{ c.name|e }}{% if c.is_main %} <span class="rb2-hint">({{ L_('MOD_REIFEBUCH2:MAIN_CATEGORY')|e }})</span>{% endif %}{{ not loop.last ? ', ' }}{% else %}{{ L_('MOD_REIFEBUCH2:UNCATEGORIZED')|e }}{% endfor %}</dd>
+            <dt>{{ L_('MOD_REIFEBUCH2:TAGS')|e }}</dt>
+            <dd>{{ recipe.tags ? recipe.tags|map(t => t|e)|join(', ') : '–' }}</dd>
+{% if show_program %}
+            <dt>{{ L_('MOD_REIFEBUCH2:PROGRAM')|e }}</dt>
+            <dd>{{ recipe.program ? recipe.program|e : '–' }}</dd>
+{% endif %}
+            <dt>{{ L_('MOD_REIFEBUCH2:TEASER')|e }}</dt>
+            <dd>{{ recipe.teaser ? recipe.teaser|e : '–' }}</dd>
+            <dt>{{ L_('MOD_REIFEBUCH2:CHANGED')|e }}</dt>
+            <dd>{{ recipe.updated ? recipe.updated|e : '–' }}{{ recipe.updated_name ? ', ' ~ recipe.updated_name|e }}</dd>
+        </dl>
+        <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:SHOW_NEXT')|e }}</p>
+{% else %}
+        <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:FORM_NEXT')|e }}</p>
+{% endif %}
+        <div class="rb2-actions">
+            <a class="button rb2-btn" href="{{ url_back|e }}"><i class="fa fa-arrow-left" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:BACK_TO_LIST')|e }}</a>
+{% if recipe.view_url %}
+            <a class="button rb2-btn" href="{{ recipe.view_url|e }}" target="_blank" rel="noopener"><i class="fa fa-external-link" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:VIEW')|e }}</a>
+{% endif %}
+            <button type="submit" form="rb2-act-{{ section_id }}" class="button rb2-btn" name="duplicate" value="{{ recipe.id }}"><i class="fa fa-files-o" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:DUPLICATE')|e }}</button>
+            <button type="submit" form="rb2-act-{{ section_id }}" class="button rb2-btn rb2-btn-danger" name="delete" value="{{ recipe.id }}" data-confirm="{{ L_('MOD_REIFEBUCH2:CONFIRM_RECIPE_DELETE')|format(recipe.title)|e }}"><i class="fa fa-trash" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:DELETE')|e }}</button>
+        </div>
+{% if recipe.status != 'published' and recipe.view_url %}
+        <p class="rb2-hint">{{ L_('MOD_REIFEBUCH2:VIEW_DRAFT_HINT')|e }}</p>
+{% endif %}
+
+{% elseif mode == 'new' %}
+        <div class="rb2-form-head">
+            <h2>{{ L_('MOD_REIFEBUCH2:NEW_RECIPE')|e }}</h2>
+        </div>
+        <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:FORM_NEXT')|e }}</p>
+        <div class="rb2-actions">
+            <a class="button rb2-btn" href="{{ url_back|e }}"><i class="fa fa-arrow-left" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:BACK_TO_LIST')|e }}</a>
+        </div>
+{% endif %}
+        <p class="rb2-live" aria-live="polite"></p>
     </div>
+</div>
 </section>

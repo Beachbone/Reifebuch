@@ -2,7 +2,8 @@
 /**
  * ReifeBuch 2 — page section in the backend (admin/pages/modify.php)
  *
- * Stage 1: the frame of the explorer, without recipes yet.
+ * The explorer: tree of the categories on the left, the list or a recipe on
+ * the right. The book is shared, every section shows all recipes.
  *
  * @package   reifebuch2
  * @copyright 2026 Jürgen Auerbach
@@ -12,12 +13,8 @@
 defined('WB_PATH') or exit('Cannot access this file directly');
 
 require_once __DIR__ . '/functions.inc.php';
+require_once __DIR__ . '/admin/section_explorer.php';
 
-$recipeCount = (int) $database->fetchValue('SELECT COUNT(*) FROM `' . rb2_table('recipes') . '`');
+I::insertJsFile(WB_URL . '/modules/' . RB2_DIR . '/js/explorer.js', 'body_late', [], 'rb2-explorer-js');
 
-echo rb2_render('modify.twig', [
-    'section_id'   => (int) $section_id,
-    'recipe_count' => $recipeCount,
-    'is_admin'     => $admin->isAdmin(),
-    'tool_url'     => rb2_tool_url(),
-]);
+echo rb2_render('modify.twig', rb2_section_explorer($database, $admin, (int) $page_id, (int) $section_id));

@@ -7,6 +7,8 @@
  * - question before a recipe is deleted
  * - the recipe form: tabs (first one with an error opens), filter and main
  *   category in the category list, tags as chips, total time as you type
+ * - ingredients: add/remove rows and groups, order by grip (drag or arrow
+ *   keys, also into the next group), preview of "paste a list"
  *
  * Everything works without this file too, then without the question.
  *
@@ -267,6 +269,269 @@
             };
             form.addEventListener('input', function (ev) { if (ev.target.matches('[data-rb2-time]')) { update(); } });
             form.addEventListener('change', function (ev) { if (ev.target.matches('[data-rb2-time-unit]')) { update(); } });
+        }
+    });
+
+    // ══ ingredients ═══════════════════════════════════════════════════════
+    document.querySelectorAll('[data-rb2-recipe-form]').forEach(function (form) {
+        var box = form.querySelector('[data-rb2-ing]');
+        if (!box) { return; }
+        var panel = box.closest('[data-panel]');
+        var live = form.closest('.rb2-content') ? form.closest('.rb2-content').querySelector('.rb2-live') : null;
+        var next = parseInt(box.getAttribute('data-next'), 10) || 1000;
+        var newKey = 0;
+        var tplRow = panel.querySelector('template[data-tpl-row]');
+        var tplGroup = panel.querySelector('template[data-tpl-group]');
+
+        function say(text) {
+            if (!live) { return; }
+            live.textContent = '';
+            window.setTimeout(function () { live.textContent = text; }, 50);
+        }
+        function msg(name) { return box.getAttribute('data-' + name) || ''; }
+        function groups() { return Array.prototype.slice.call(box.querySelectorAll('.rb2-ing-group')); }
+        function rowsOf(tbody) { return Array.prototype.filter.call(tbody.children, function (tr) { return tr.hasAttribute('data-n'); }); }
+        function isEmpty(tr) {
+            return Array.prototype.every.call(tr.querySelectorAll('input[type="text"]'), function (i) { return i.value.trim() === ''; });
+        }
+        function show(root) {
+            root.querySelectorAll('[data-js]').forEach(function (el) { el.hidden = false; });
+        }
+        // the error line of a row travels with it
+        function errOf(tr) {
+            var e = tr.nextElementSibling;
+            return e && e.getAttribute('data-err-of') === tr.getAttribute('data-n') ? e : null;
+        }
+        function place(tr, tbody, before) {
+            var e = errOf(tr);
+            tbody.insertBefore(tr, before || null);
+            if (e) { tbody.insertBefore(e, tr.nextSibling); }
+            tr.querySelector('[data-group-of]').value = tbody.closest('.rb2-ing-group').getAttribute('data-key');
+        }
+        function labelGroups() {
+            groups().forEach(function (g, i) {
+                var lg = g.querySelector('legend');
+                if (lg) { lg.textContent = msg('group-label').replace('%d', i + 1); }
+            });
+        }
+
+        show(panel);
+        form.querySelectorAll('.rb2-nojs').forEach(function (el) { el.hidden = true; });
+        // with script one empty row at the end is enough
+        var lastBody = groups().length ? groups()[groups().length - 1].querySelector('[data-rows]') : null;
+        if (lastBody) {
+            var rows = rowsOf(lastBody);
+            for (var i = rows.length - 1; i > 0 && isEmpty(rows[i]) && isEmpty(rows[i - 1]); i--) {
+                rows[i].remove();
+            }
+        }
+        labelGroups();
+
+        function newRow(tbody, values) {
+            var html = tplRow.innerHTML.replace(/__N__/g, String(next++)).replace(/__KEY__/g, tbody.closest('.rb2-ing-group').getAttribute('data-key'));
+            var holder = document.createElement('tbody');
+            holder.innerHTML = html.trim();
+            var tr = holder.querySelector('tr');
+            show(tr);
+            if (values) {
+                ['qty', 'unit', 'name', 'hint'].forEach(function (k) {
+                    tr.querySelector('[name$="[' + k + ']"]').value = values[k] || '';
+                });
+            }
+            tbody.appendChild(tr);
+            return tr;
+        }
+        function newGroup(title) {
+            var key = 'new' + Date.now().toString(36) + (newKey++);
+            var holder = document.createElement('div');
+            holder.innerHTML = tplGroup.innerHTML.replace(/__KEY__/g, key).trim();
+            var g = holder.querySelector('.rb2-ing-group');
+            show(g);
+            g.querySelector('input[name$="[title]"]').value = title || '';
+            box.appendChild(g);
+            labelGroups();
+            return g;
+        }
+
+        // ── buttons ──────────────────────────────────────────────────────────
+        panel.addEventListener('click', function (ev) {
+            var btn = ev.target.closest('button');
+            if (!btn) { return; }
+            if (btn.hasAttribute('data-add-row')) {
+                newRow(btn.closest('.rb2-ing-group').querySelector('[data-rows]')).querySelector('input[type="text"]').focus();
+            } else if (btn.hasAttribute('data-remove-row')) {
+                var tr = btn.closest('tr');
+                var focus = tr.nextElementSibling || tr.previousElementSibling;
+                var e = errOf(tr);
+                if (e) { e.remove(); }
+                tr.remove();
+                say(msg('msg-row-removed'));
+                var target = focus && focus.hasAttribute('data-n') ? focus.querySelector('input[type="text"]') : btn.closest('.rb2-ing-group') ;
+                (target || box.closest('[data-panel]').querySelector('[data-add-group]')).focus();
+            } else if (btn.hasAttribute('data-remove-group')) {
+                var g = btn.closest('.rb2-ing-group');
+                var filled = rowsOf(g.querySelector('[data-rows]')).some(function (r) { return !isEmpty(r); });
+                if (filled && !window.confirm(msg('confirm-group'))) { return; }
+                g.remove();
+                if (!groups().length) { newRow(newGroup('').querySelector('[data-rows]')); }
+                labelGroups();
+                panel.querySelector('[data-add-group]').focus();
+            } else if (btn.hasAttribute('data-add-group')) {
+                var ng = newGroup('');
+                newRow(ng.querySelector('[data-rows]'));
+                ng.querySelector('input[name$="[title]"]').focus();
+            } else if (btn.hasAttribute('data-paste-preview')) {
+                preview();
+            } else if (btn.hasAttribute('data-paste-take')) {
+                take();
+            }
+        });
+
+        // ── order by keyboard: grip + arrow up/down ─────────────────────────
+        panel.addEventListener('keydown', function (ev) {
+            var grip = ev.target.closest('.rb2-grip');
+            if (!grip || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) { return; }
+            ev.preventDefault();
+            var up = ev.key === 'ArrowUp';
+            if (grip.hasAttribute('data-group-grip')) {
+                var g = grip.closest('.rb2-ing-group');
+                var all = groups();
+                var i = all.indexOf(g);
+                var j = up ? i - 1 : i + 1;
+                if (j < 0 || j >= all.length) { return; }
+                box.insertBefore(g, up ? all[j] : all[j].nextSibling);
+                labelGroups();
+                grip.focus();
+                say(msg('msg-group-moved').replace('%d', j + 1));
+                return;
+            }
+            var tr = grip.closest('tr');
+            var tbody = tr.parentNode;
+            var rows = rowsOf(tbody);
+            var k = rows.indexOf(tr);
+            if (up && k > 0) {
+                place(tr, tbody, rows[k - 1]);
+            } else if (!up && k < rows.length - 1) {
+                var after = errOf(rows[k + 1]) || rows[k + 1];
+                place(tr, tbody, after.nextSibling);
+            } else {
+                // at the edge: into the group before / after
+                var all2 = groups();
+                var gi = all2.indexOf(tbody.closest('.rb2-ing-group')) + (up ? -1 : 1);
+                if (gi < 0 || gi >= all2.length) { return; }
+                var other = all2[gi].querySelector('[data-rows]');
+                place(tr, other, up ? null : other.firstChild);
+            }
+            grip.focus();
+            var b = tr.parentNode;
+            var pos = rowsOf(b).indexOf(tr) + 1;
+            var gnum = groups().indexOf(b.closest('.rb2-ing-group')) + 1;
+            say(msg('msg-row-moved').replace('%d', pos).replace('%d', gnum));
+        });
+
+        // ── drag: rows (also into another group) and groups ─────────────────
+        var dragged = null;
+        panel.addEventListener('dragstart', function (ev) {
+            var grip = ev.target.closest && ev.target.closest('.rb2-grip');
+            if (!grip) { return; }
+            dragged = grip.hasAttribute('data-group-grip') ? grip.closest('.rb2-ing-group') : grip.closest('tr');
+            dragged.classList.add('is-dragging');
+            ev.dataTransfer.effectAllowed = 'move';
+            try { ev.dataTransfer.setData('text/plain', ''); } catch (e) { /* old browsers */ }
+        });
+        panel.addEventListener('dragover', function (ev) {
+            if (!dragged) { return; }
+            if (dragged.tagName === 'TR') {
+                var tr = ev.target.closest('tr[data-n]');
+                var tbody = ev.target.closest('[data-rows]');
+                if (!tbody) { return; }
+                ev.preventDefault();
+                if (tr && tr !== dragged) {
+                    var r = tr.getBoundingClientRect();
+                    var below = ev.clientY > r.top + r.height / 2;
+                    place(dragged, tbody, below ? (errOf(tr) || tr).nextSibling : tr);
+                } else if (!tr && !rowsOf(tbody).length) {
+                    place(dragged, tbody, null);
+                }
+            } else {
+                var g = ev.target.closest('.rb2-ing-group');
+                if (!g || g === dragged) { return; }
+                ev.preventDefault();
+                var rg = g.getBoundingClientRect();
+                box.insertBefore(dragged, ev.clientY > rg.top + rg.height / 2 ? g.nextSibling : g);
+            }
+        });
+        panel.addEventListener('dragend', function () {
+            if (dragged) { dragged.classList.remove('is-dragging'); }
+            dragged = null;
+            labelGroups();
+        });
+
+        // ── paste a list: preview from the server, then take it ─────────────
+        var pasteField = panel.querySelector('textarea[name="ing_paste"]');
+        var out = panel.querySelector('[data-paste-out]');
+        var items = [];
+        function preview() {
+            var body = new FormData();
+            ['formtoken', 'page_id', 'section_id'].forEach(function (n) {
+                var el = form.querySelector('input[name="' + n + '"]');
+                if (el) { body.append(n, el.value); }
+            });
+            body.append('parse', '1');
+            body.append('ing_paste', pasteField.value);
+            out.textContent = '';
+            fetch(form.getAttribute('action'), { method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
+                .then(function (res) { return res.ok ? res.json() : Promise.reject(res.status); })
+                .then(function (data) {
+                    items = (data && data.items) || [];
+                    if (!items.length) { out.textContent = form.getAttribute('data-paste-none'); return; }
+                    var table = document.createElement('table');
+                    table.className = 'rb2-ing-table rb2-preview';
+                    var head = table.createTHead().insertRow();
+                    ['qty', 'unit', 'name', 'hint'].forEach(function (k) {
+                        var th = document.createElement('th');
+                        th.textContent = form.getAttribute('data-label-' + k);
+                        head.appendChild(th);
+                    });
+                    var tb = table.createTBody();
+                    items.forEach(function (it) {
+                        var row = tb.insertRow();
+                        if (it.group !== undefined) {
+                            var c = row.insertCell();
+                            c.colSpan = 4;
+                            c.className = 'rb2-preview-group';
+                            c.textContent = form.getAttribute('data-paste-group') + ': ' + it.group;
+                            return;
+                        }
+                        ['qty', 'unit', 'name', 'hint'].forEach(function (k) { row.insertCell().textContent = it[k]; });
+                    });
+                    var takeBtn = document.createElement('button');
+                    takeBtn.type = 'button';
+                    takeBtn.className = 'button rb2-btn';
+                    takeBtn.setAttribute('data-paste-take', '');
+                    takeBtn.textContent = form.getAttribute('data-paste-take');
+                    out.appendChild(table);
+                    out.appendChild(takeBtn);
+                })
+                .catch(function () { out.textContent = form.getAttribute('data-paste-fail'); });
+        }
+        function take() {
+            var all = groups();
+            var tbody = all[all.length - 1].querySelector('[data-rows]');
+            // an empty row at the end goes, the list takes its place
+            rowsOf(tbody).filter(isEmpty).forEach(function (tr) { tr.remove(); });
+            items.forEach(function (it) {
+                if (it.group !== undefined) {
+                    tbody = newGroup(it.group).querySelector('[data-rows]');
+                    return;
+                }
+                newRow(tbody, it);
+            });
+            items = [];
+            pasteField.value = '';
+            out.textContent = '';
+            pasteField.closest('details').open = false;
+            box.querySelector('.rb2-ing-group:last-child input[type="text"]').focus();
         }
     });
 }());

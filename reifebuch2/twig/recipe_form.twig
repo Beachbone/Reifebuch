@@ -12,19 +12,76 @@
     The core's Twig does not escape: every value goes through |e.
 #}
 {% set fid = 'rb2f-' ~ section_id ~ '-' %}
-{% set targets = {title: 'title', slug: 'slug', teaser: 'teaser', source_label: 'source_label', source_url: 'source_url',
-                  cats: 'cat-search', tags: 'tags', work: 'work_qty', wait: 'wait_qty', base_qty: 'base_qty', base_unit: 'base_unit'} %}
 {% macro err(field, errors, fid) %}{% if errors[field] is defined %}
                 <p class="rb2-err" id="{{ fid }}{{ field }}-err">{{ errors[field]|e }}</p>
 {% endif %}{% endmacro %}
 {% macro inv(field, errors, fid, hint) %}{% if errors[field] is defined %} aria-invalid="true" aria-describedby="{{ fid }}{{ field }}-err{{ hint ? ' ' ~ hint }}"{% elseif hint %} aria-describedby="{{ hint }}"{% endif %}{% endmacro %}
+{% macro ingrow(r, key, errors, fid, n) %}
+{% set err = errors['ing.' ~ n] ?? null %}
+                <tr data-n="{{ n }}"{{ err ? ' class="has-error"' }}>
+                    <td class="rb2-gripcell"><button type="button" class="rb2-grip" draggable="true" data-js aria-label="{{ L_('MOD_REIFEBUCH2:ROW_MOVE')|e }}" title="{{ L_('MOD_REIFEBUCH2:MOVE_HINT')|e }}" hidden><i class="fa fa-arrows-v" aria-hidden="true"></i></button>
+                        <input type="hidden" name="ing[{{ n }}][g]" value="{{ key|e }}" data-group-of></td>
+                    <td><input type="text" inputmode="decimal" name="ing[{{ n }}][qty]" id="{{ fid }}ing-{{ n }}-qty" value="{{ r.qty|e }}" size="5" aria-label="{{ L_('MOD_REIFEBUCH2:QTY')|e }}"{{ err ? ' aria-describedby="' ~ fid ~ 'ing-' ~ n ~ '-err"' }}></td>
+                    <td><input type="text" name="ing[{{ n }}][unit]" value="{{ r.unit|e }}" size="6" maxlength="50" list="{{ fid }}units" aria-label="{{ L_('MOD_REIFEBUCH2:UNIT')|e }}"></td>
+                    <td><input type="text" name="ing[{{ n }}][name]" id="{{ fid }}ing-{{ n }}-name" value="{{ r.name|e }}" maxlength="255" aria-label="{{ L_('MOD_REIFEBUCH2:INGREDIENT')|e }}"{{ err ? ' aria-invalid="true" aria-describedby="' ~ fid ~ 'ing-' ~ n ~ '-err"' }}></td>
+                    <td><input type="text" name="ing[{{ n }}][hint]" value="{{ r.hint|e }}" maxlength="255" aria-label="{{ L_('MOD_REIFEBUCH2:ING_HINT')|e }}"></td>
+                    <td class="rb2-center"><input type="checkbox" name="ing[{{ n }}][fix]" value="1"{{ r.fix ? ' checked' }} aria-label="{{ L_('MOD_REIFEBUCH2:NO_SCALE')|e }}"></td>
+                    <td><button type="button" class="rb2-icon" data-js data-remove-row aria-label="{{ L_('MOD_REIFEBUCH2:ROW_REMOVE')|e }}" hidden><i class="fa fa-times" aria-hidden="true"></i></button></td>
+                </tr>
+{% if err %}
+                <tr class="rb2-row-err" data-err-of="{{ n }}"><td></td><td colspan="6"><p class="rb2-err" id="{{ fid }}ing-{{ n }}-err">{{ err|e }}</p></td></tr>
+{% endif %}
+{% endmacro %}
+{% macro inggroup(g, errors, fid, blank_from, blank_count) %}
+{% import _self as f %}
+{% set gerr = errors['ingg.' ~ g.key] ?? null %}
+        <fieldset class="rb2-ing-group" data-key="{{ g.key|e }}">
+            <legend class="sr-only">{{ L_('MOD_REIFEBUCH2:GROUP')|e }}</legend>
+            <div class="rb2-ing-group-head">
+                <button type="button" class="rb2-grip" data-js data-group-grip aria-label="{{ L_('MOD_REIFEBUCH2:GROUP_MOVE')|e }}" title="{{ L_('MOD_REIFEBUCH2:GROUP_MOVE_HINT')|e }}" hidden><i class="fa fa-arrows-v" aria-hidden="true"></i></button>
+                <label for="{{ fid }}ingg-{{ g.key|e }}-title">{{ L_('MOD_REIFEBUCH2:GROUP_TITLE')|e }}</label>
+                <input type="text" name="ing_groups[{{ g.key|e }}][title]" id="{{ fid }}ingg-{{ g.key|e }}-title" value="{{ g.title|e }}" maxlength="200" placeholder="{{ L_('MOD_REIFEBUCH2:GROUP_TITLE_PH')|e }}"{{ gerr ? ' aria-invalid="true"' }}>
+                <button type="button" class="rb2-icon rb2-btn-danger" data-js data-remove-group aria-label="{{ L_('MOD_REIFEBUCH2:GROUP_REMOVE')|e }}" title="{{ L_('MOD_REIFEBUCH2:GROUP_REMOVE')|e }}" hidden><i class="fa fa-trash" aria-hidden="true"></i></button>
+            </div>
+{% if gerr %}
+            <p class="rb2-err">{{ gerr|e }}</p>
+{% endif %}
+            <table class="rb2-ing-table">
+                <thead>
+                    <tr>
+                        <th class="rb2-gripcell"><span class="sr-only">{{ L_('MOD_REIFEBUCH2:ORDER')|e }}</span></th>
+                        <th>{{ L_('MOD_REIFEBUCH2:QTY')|e }}</th>
+                        <th>{{ L_('MOD_REIFEBUCH2:UNIT')|e }}</th>
+                        <th>{{ L_('MOD_REIFEBUCH2:INGREDIENT')|e }}</th>
+                        <th>{{ L_('MOD_REIFEBUCH2:ING_HINT')|e }}</th>
+                        <th class="rb2-center"><abbr title="{{ L_('MOD_REIFEBUCH2:NO_SCALE_HINT')|e }}">{{ L_('MOD_REIFEBUCH2:NO_SCALE')|e }}</abbr></th>
+                        <th><span class="sr-only">{{ L_('MOD_REIFEBUCH2:ACTIONS')|e }}</span></th>
+                    </tr>
+                </thead>
+                <tbody data-rows>
+{% for r in g.rows %}
+{{ f.ingrow(r, g.key, errors, fid, r.n) }}
+{% endfor %}
+{% if blank_count > 0 %}
+{% for n in blank_from..(blank_from + blank_count - 1) %}
+{{ f.ingrow({qty: '', unit: '', name: '', hint: '', fix: 0}, g.key, errors, fid, n) }}
+{% endfor %}
+{% endif %}
+                </tbody>
+            </table>
+            <button type="button" class="button rb2-btn" data-js data-add-row hidden><i class="fa fa-plus" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:ROW_ADD')|e }}</button>
+        </fieldset>
+{% endmacro %}
 {% import _self as f %}
 
 <form class="rb2-recipe-form" action="{{ form_url|e }}" method="post" novalidate
       data-rb2-recipe-form data-first-tab="{{ first_tab|e }}"
       data-counter-left="{{ L_('MESSAGE:SETTINGS_COUNTER_LEFT')|e }}" data-counter-over="{{ L_('MESSAGE:SETTINGS_COUNTER_OVER')|e }}"
       data-dur-d="{{ L_('MOD_REIFEBUCH2:DUR_D')|e }}" data-dur-h="{{ L_('MOD_REIFEBUCH2:DUR_H')|e }}" data-dur-m="{{ L_('MOD_REIFEBUCH2:DUR_M')|e }}"
-      data-ripe-hours="{{ ripe_hours }}" data-tag-remove="{{ L_('MOD_REIFEBUCH2:TAG_REMOVE')|e }}">
+      data-ripe-hours="{{ ripe_hours }}" data-tag-remove="{{ L_('MOD_REIFEBUCH2:TAG_REMOVE')|e }}"
+      data-paste-take="{{ L_('MOD_REIFEBUCH2:PASTE_TAKE')|e }}" data-paste-none="{{ L_('MOD_REIFEBUCH2:PASTE_NONE')|e }}" data-paste-fail="{{ L_('MOD_REIFEBUCH2:PASTE_FAIL')|e }}"
+      data-paste-group="{{ L_('MOD_REIFEBUCH2:GROUP')|e }}" data-label-qty="{{ L_('MOD_REIFEBUCH2:QTY')|e }}" data-label-unit="{{ L_('MOD_REIFEBUCH2:UNIT')|e }}"
+      data-label-name="{{ L_('MOD_REIFEBUCH2:INGREDIENT')|e }}" data-label-hint="{{ L_('MOD_REIFEBUCH2:ING_HINT')|e }}">
     {{ ftan }}
     <input type="hidden" name="page_id" value="{{ page_id }}">
     <input type="hidden" name="section_id" value="{{ section_id }}">
@@ -40,8 +97,8 @@
     <div class="rb2-errors alert alert-danger" id="{{ fid }}errors" role="alert" tabindex="-1">
         <p><strong>{{ L_('MOD_REIFEBUCH2:ERR_FORM')|e }}</strong></p>
         <ul>
-{% for field, text in form_errors %}
-            <li>{% if targets[field] is defined %}<a href="#{{ fid }}{{ targets[field] }}" data-tab="{{ tab_of[field] ?? 'basics' }}">{{ text|e }}</a>{% else %}{{ text|e }}{% endif %}</li>
+{% for item in error_list %}
+            <li>{% if item.target %}<a href="#{{ item.target }}" data-tab="{{ item.tab }}">{{ item.text|e }}</a>{% else %}{{ item.text|e }}{% endif %}</li>
 {% endfor %}
         </ul>
     </div>
@@ -202,7 +259,48 @@
         </div>
     </section>
 
-{% for t in ['ingredients', 'steps', 'program'] %}
+    {# ── ingredients ────────────────────────────────────────────────────── #}
+    <section class="rb2-panel" role="tabpanel" id="{{ fid }}panel-ingredients" aria-labelledby="{{ fid }}tab-ingredients" data-panel="ingredients">
+        <h3 class="rb2-panel-title">{{ L_('MOD_REIFEBUCH2:TAB_INGREDIENTS')|e }}</h3>
+        <input type="hidden" name="ing_present" value="1">
+        <p class="rb2-hint">{{ L_('MOD_REIFEBUCH2:ING_INTRO')|e }}</p>
+{% if form_errors['ing.max'] is defined %}
+        <p class="rb2-err">{{ form_errors['ing.max']|e }}</p>
+{% endif %}
+        <div class="rb2-ing" data-rb2-ing data-next="{{ ing_next + blank_rows }}" data-group-label="{{ L_('MOD_REIFEBUCH2:GROUP_N')|e }}"
+             data-msg-row-moved="{{ L_('MOD_REIFEBUCH2:ROW_MOVED')|e }}" data-msg-group-moved="{{ L_('MOD_REIFEBUCH2:GROUP_MOVED')|e }}"
+             data-msg-row-removed="{{ L_('MOD_REIFEBUCH2:ROW_REMOVED')|e }}" data-confirm-group="{{ L_('MOD_REIFEBUCH2:CONFIRM_GROUP_REMOVE')|e }}">
+{% for g in form.ing %}
+{{ f.inggroup(g, form_errors, fid, ing_next, loop.last ? blank_rows : 0) }}
+{% endfor %}
+        </div>
+        <p class="rb2-actions" data-js hidden>
+            <button type="button" class="button rb2-btn" data-add-group><i class="fa fa-plus" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:GROUP_ADD')|e }}</button>
+        </p>
+        <p class="rb2-hint rb2-nojs">{{ L_('MOD_REIFEBUCH2:ING_NOJS')|e }}</p>
+
+        <details class="rb2-paste"{{ form.ing_paste ? ' open' }}>
+            <summary>{{ L_('MOD_REIFEBUCH2:PASTE')|e }}</summary>
+            <div class="rb2-field">
+                <label for="{{ fid }}ing_paste">{{ L_('MOD_REIFEBUCH2:PASTE_LABEL')|e }}</label>
+                <textarea id="{{ fid }}ing_paste" name="ing_paste" rows="6" aria-describedby="{{ fid }}paste-hint">{{ form.ing_paste|e }}</textarea>
+                <p class="rb2-hint" id="{{ fid }}paste-hint">{{ L_('MOD_REIFEBUCH2:PASTE_HINT')|e }}</p>
+            </div>
+            <p class="rb2-actions" data-js hidden>
+                <button type="button" class="button rb2-btn" data-paste-preview><i class="fa fa-eye" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:PASTE_PREVIEW')|e }}</button>
+            </p>
+            <div class="rb2-paste-preview" data-paste-out aria-live="polite"></div>
+        </details>
+
+        <template data-tpl-group>
+{{ f.inggroup({key: '__KEY__', title: '', rows: []}, {}, fid, 0, 0) }}
+        </template>
+        <template data-tpl-row>
+{{ f.ingrow({qty: '', unit: '', name: '', hint: '', fix: 0}, '__KEY__', {}, fid, '__N__') }}
+        </template>
+    </section>
+
+{% for t in ['steps', 'program'] %}
     <section class="rb2-panel" role="tabpanel" id="{{ fid }}panel-{{ t }}" aria-labelledby="{{ fid }}tab-{{ t }}" data-panel="{{ t }}">
         <h3 class="rb2-panel-title">{{ L_('MOD_REIFEBUCH2:TAB_' ~ t|upper)|e }}</h3>
         <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:TAB_NEXT')|e }}</p>

@@ -279,7 +279,8 @@ Code im Ordner `reifebuch2/` auf dem Zweig `v2`, ZIP mit `tools/build.sh` (lande
    - 3a Explorer: Baum mit „Alle Rezepte“, Kategorien (Zahl ohne Doppelte) und „Ohne Kategorie“, Suche, Rezepte als Blätter; Liste mit Statusfilter, Sortierung, Schalter „Mit Unterkategorien“, 50 je Seite; Duplizieren (Kopie als Entwurf, gleiches Reifeprogramm) und Löschen; Rezept nur lesend ✔ (2.0.0-dev.3)
    - 3b Formular mit Reitern:
      - Teil 1 Rahmen + Grunddaten: Speichern bleibt im Formular, Fehlerliste mit Links, Reiter mit Fehlermarke, Warnung bei zwischenzeitlicher Änderung durch andere (zweites Speichern überschreibt), Kategorien als Liste mit Filter und „Haupt“, Schlagwörter als Chips (neue beim Speichern angelegt) ✔ (2.0.0-dev.4)
-     - Teil 2 Zutaten, Teil 3 Zubereitung, Teil 4 Reifeprogramm & Bilder (Ordner `media/reifebuch2/rezepte/<id>`; beim Duplizieren mitkopieren, beim Löschen entfernen)
+     - Teil 2 Zutaten: Gruppen mit Überschrift, Zeilen mit Menge (1,5 · 1/2 · ½), Einheit, Zutat, Hinweis, „fest“; Griff zum Ziehen oder Pfeiltasten, auch in die Nachbargruppe; „Liste einfügen“ mit Vorschau, zerlegt vom Server (ohne Script beim Speichern angehängt); ohne Script 5 leere Zeilen ✔ (2.0.0-dev.5)
+     - Teil 3 Zubereitung, Teil 4 Reifeprogramm & Bilder (Ordner `media/reifebuch2/rezepte/<id>`; beim Duplizieren mitkopieren, beim Löschen entfernen)
 4. Reifeprogramme: Rezept-Reiter, Admin-Reiter, Ausgabe `format=reifpi`, danach reifpi anpassen
 5. Frontend
 6. Export/Import und Demo-Inhalte

@@ -132,6 +132,8 @@ function rb2_section_explorer(Database $db, Admin $admin, int $pageId, int $sect
             'program'  => $recipe['program_id'] ? (string) $db->fetchValue('SELECT `name` FROM `' . rb2_table('programs') . '` WHERE `id` = ?', [(int) $recipe['program_id']]) : '',
             'cats'     => $cats,
             'tags'     => Rb2Recipes::tagsOf($db, $recipeId),
+            'ing'      => array_values(array_filter(Rb2Ingredients::load($db, $recipeId), fn (array $g): bool => $g['rows'] !== [])),
+            'base'     => $recipe['base_qty'] === null ? '' : trim(Rb2RecipeForm::formatNumber((float) $recipe['base_qty']) . ' ' . $recipe['base_unit']),
             'updated'  => rb2_explorer_date((int) $recipe['updated_at']),
             'updated_name' => (string) $db->fetchValue('SELECT `display_name` FROM `{TP}users` WHERE `user_id` = ?', [(int) $recipe['updated_by']]),
             'view_url' => $viewBase !== '' ? $viewBase . '?recipe=' . rawurlencode($recipe['slug']) : '',
@@ -216,13 +218,33 @@ function rb2_recipe_form_vars(Database $db, Admin $admin, int $sectionId, ?array
     }
     unset($_SESSION['rb2_recipe_form']);
 
+    // texts per field, and the list for the summary with the field to jump to
+    $fid = 'rb2f-' . $sectionId . '-';
+    $targets = ['title' => 'title', 'slug' => 'slug', 'teaser' => 'teaser', 'source_label' => 'source_label',
+                'source_url' => 'source_url', 'cats' => 'cat-search', 'tags' => 'tags', 'work' => 'work_qty',
+                'wait' => 'wait_qty', 'base_qty' => 'base_qty', 'base_unit' => 'base_unit'];
     $text = [];
+    $list = [];
     $tabErrors = [];
     foreach ($errors as $field => $key) {
-        $text[$field] = $field === 'stamp' && $recipe !== null
-            ? sprintf(L_('MOD_REIFEBUCH2:ERR_CHANGED'), (string) $db->fetchValue('SELECT `display_name` FROM `{TP}users` WHERE `user_id` = ?', [(int) $recipe['updated_by']]))
-            : L_('MOD_REIFEBUCH2:' . $key);
-        $tabErrors[Rb2RecipeForm::TAB_OF[$field] ?? 'basics'] = true;
+        $field = (string) $field;
+        if ($field === 'stamp' && $recipe !== null) {
+            $msg = sprintf(L_('MOD_REIFEBUCH2:ERR_CHANGED'), (string) $db->fetchValue('SELECT `display_name` FROM `{TP}users` WHERE `user_id` = ?', [(int) $recipe['updated_by']]));
+        } elseif (is_array($key)) {
+            $msg = sprintf(L_('MOD_REIFEBUCH2:' . $key[0]), $key[1]);
+        } else {
+            $msg = L_('MOD_REIFEBUCH2:' . $key);
+        }
+        $text[$field] = $msg;
+        $tab = Rb2RecipeForm::tabOf($field);
+        $tabErrors[$tab] = true;
+        $target = $targets[$field] ?? '';
+        if (preg_match('/^ing\.(\d+)$/', $field, $m)) {
+            $target = 'ing-' . $m[1] . '-name';
+        } elseif (str_starts_with($field, 'ingg.')) {
+            $target = 'ingg-' . substr($field, 5) . '-title';
+        }
+        $list[] = ['text' => $msg, 'target' => $target !== '' ? $fid . $target : '', 'tab' => $tab];
     }
     $firstTab = 'basics';
     foreach (Rb2RecipeForm::TABS as $t) {
@@ -258,6 +280,9 @@ function rb2_recipe_form_vars(Database $db, Admin $admin, int $sectionId, ?array
     return [
         'form'         => $values,
         'form_errors'  => $text,
+        'error_list'   => $list,
+        'blank_rows'   => Rb2Ingredients::BLANK_ROWS,
+        'ing_next'     => 1 + max([-1, ...array_merge(...array_map(fn (array $g): array => array_column($g['rows'], 'n'), $values['ing']))]),
         'tab_errors'   => $tabErrors,
         'first_tab'    => $firstTab,
         'cat_choices'  => $choices,

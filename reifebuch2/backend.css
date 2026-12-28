@@ -121,3 +121,29 @@
 .mod_reifebuch2 .rb2-chip-x:hover,
 .mod_reifebuch2 .rb2-chip-x:focus-visible { background: rgba(0, 0, 0, .1); }
 .mod_reifebuch2 .rb2-form-actions { padding-top: 12px; border-top: 1px solid var(--border, #dde1e8); }
+
+/* tab ingredients (stage 3b) */
+.mod_reifebuch2 .rb2-ing { display: flex; flex-direction: column; gap: 12px; }
+.mod_reifebuch2 .rb2-ing-group { border: 1px solid var(--border, #dde1e8); border-radius: 4px; padding: 8px 10px 10px; margin: 0; }
+.mod_reifebuch2 .rb2-ing-group.is-dragging { opacity: .5; }
+.mod_reifebuch2 .rb2-ing-group-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.mod_reifebuch2 .rb2-ing-group-head label { font-weight: 600; }
+.mod_reifebuch2 .rb2-ing-group-head input { flex: 1 1 auto; max-width: 420px; }
+.mod_reifebuch2 .rb2-ing-table { width: 100%; border-collapse: collapse; }
+.mod_reifebuch2 .rb2-ing-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-dim, #555f6d); padding: 2px 4px; }
+.mod_reifebuch2 .rb2-ing-table td { padding: 2px 4px; vertical-align: middle; }
+.mod_reifebuch2 .rb2-ing-table input[type="text"] { width: 100%; box-sizing: border-box; }
+.mod_reifebuch2 .rb2-ing-table td:nth-child(2) { width: 6em; }
+.mod_reifebuch2 .rb2-ing-table td:nth-child(3) { width: 7em; }
+.mod_reifebuch2 .rb2-ing-table td:nth-child(5) { width: 30%; }
+.mod_reifebuch2 .rb2-ing-table tr.is-dragging { opacity: .5; }
+.mod_reifebuch2 .rb2-ing-table tr.has-error input[name$="[name]"] { border-color: var(--danger, #b02a37); }
+.mod_reifebuch2 .rb2-gripcell { width: 32px; }
+.mod_reifebuch2 .rb2-center { text-align: center; }
+.mod_reifebuch2 .rb2-paste { border: 1px solid var(--border, #dde1e8); border-radius: 4px; padding: 8px 12px; }
+.mod_reifebuch2 .rb2-paste summary { cursor: pointer; font-weight: 600; }
+.mod_reifebuch2 .rb2-paste[open] summary { margin-bottom: 8px; }
+.mod_reifebuch2 .rb2-paste-preview { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.mod_reifebuch2 .rb2-preview td { border-top: 1px solid var(--border, #dde1e8); }
+.mod_reifebuch2 .rb2-preview-group { font-weight: 600; background: var(--surface3, #eceff4); }
+.mod_reifebuch2 [hidden] { display: none !important; }

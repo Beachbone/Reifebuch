@@ -34,6 +34,16 @@ final class Rb2RecipeForm
     ];
     public const TABS = ['basics', 'ingredients', 'steps', 'program'];
 
+    /** The tab of an error key: "title" → basics, "ing.4" → ingredients. */
+    public static function tabOf(string $field): string
+    {
+        $prefix = strtok($field, '.');
+        return match ($prefix) {
+            'ing', 'ingg' => 'ingredients',
+            default       => self::TAB_OF[$field] ?? 'basics',
+        };
+    }
+
     /**
      * Values for the form: of a saved recipe, or for a new one in $category.
      * Same shape as what read() makes of a POST, so a form sent back with
@@ -48,6 +58,7 @@ final class Rb2RecipeForm
                 'cats' => $category > 0 ? [$category] : [], 'main_cat' => $category,
                 'tags' => '', 'work_qty' => '', 'work_unit' => 'min', 'wait_qty' => '', 'wait_unit' => 'h',
                 'base_qty' => '', 'base_unit' => '', 'scalable' => 1, 'notes_internal' => '',
+                'ing' => [Rb2Ingredients::emptyGroup()], 'ing_paste' => '',
             ];
         }
         $id   = (int) $recipe['id'];
@@ -73,6 +84,8 @@ final class Rb2RecipeForm
             'base_unit'    => (string) $recipe['base_unit'],
             'scalable'     => (int) $recipe['scalable'],
             'notes_internal' => (string) $recipe['notes_internal'],
+            'ing'          => Rb2Ingredients::load($db, $id),
+            'ing_paste'    => '',
         ];
     }
 
@@ -101,6 +114,10 @@ final class Rb2RecipeForm
             'base_unit'    => $str('base_unit'),
             'scalable'     => empty($in['scalable']) ? 0 : 1,
             'notes_internal' => (string) ($in['notes_internal'] ?? ''),
+            // the ingredients only when the form had them (older forms leave them alone)
+            'ing_present'  => !empty($in['ing_present']),
+            'ing'          => Rb2Ingredients::read($in),
+            'ing_paste'    => '',
         ];
     }
 
@@ -193,6 +210,10 @@ final class Rb2RecipeForm
             '_main'          => $main,
             '_tags'          => $tags,
         ];
+        if ($f['ing_present'] ?? false) {
+            [$data['_ing'], $ingErrors] = Rb2Ingredients::validate($f['ing']);
+            $e += $ingErrors;
+        }
         return [$data, $e];
     }
 
@@ -203,7 +224,8 @@ final class Rb2RecipeForm
             $cats = $data['_cats'];
             $main = $data['_main'];
             $tags = $data['_tags'];
-            unset($data['_cats'], $data['_main'], $data['_tags']);
+            $ing  = $data['_ing'] ?? null;
+            unset($data['_cats'], $data['_main'], $data['_tags'], $data['_ing']);
 
             $now   = time();
             $table = rb2_table('recipes');
@@ -237,6 +259,9 @@ final class Rb2RecipeForm
             $db->query("DELETE FROM `$rt` WHERE `recipe_id` = ?", [$id]);
             foreach (self::tagIds($db, $tags) as $t) {
                 $db->insertRow($rt, ['recipe_id' => $id, 'tag_id' => $t]);
+            }
+            if ($ing !== null) {
+                Rb2Ingredients::save($db, $id, $ing);
             }
             return $id;
         });

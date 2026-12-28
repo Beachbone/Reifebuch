@@ -4,6 +4,7 @@
  *
  * POST with the form token, page_id and section_id, and one of:
  *   save=1                  the recipe form (id = 0 for a new recipe)
+ *   parse=1                 split ing_paste, answer JSON (preview of "paste a list")
  *   duplicate=<recipe id>   copy as a draft, then open the copy
  *   delete=<recipe id>      delete with everything that belongs to it
  * plus the state of the list (rb2_cat, rb2_sub, rb2_status, rb2_sort, rb2_p)
@@ -42,6 +43,11 @@ if ($module !== RB2_DIR) {
 }
 if (!$admin->checkFTAN()) {
     rb2_leave(L_('MESSAGE:GENERIC_SECURITY_ACCESS'), $back, 'error');
+}
+
+// "paste a list": the preview asks how the server splits the text (JSON)
+if (isset($_POST['parse'])) {
+    rb2_json(['ok' => true, 'items' => Rb2Ingredients::parse((string) ($_POST['ing_paste'] ?? ''), (array) rb2_setting('units'))]);
 }
 
 if (isset($_POST['save'])) {

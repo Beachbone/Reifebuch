@@ -239,6 +239,19 @@
             <dt>{{ L_('MOD_REIFEBUCH2:CHANGED')|e }}</dt>
             <dd>{{ recipe.updated ? recipe.updated|e : '–' }}{{ recipe.updated_name ? ', ' ~ recipe.updated_name|e }}</dd>
         </dl>
+{% if recipe.ing %}
+        <h3>{{ L_('MOD_REIFEBUCH2:TAB_INGREDIENTS')|e }}{% if recipe.base %} <span class="rb2-hint">({{ L_('MOD_REIFEBUCH2:FOR_BASE')|format(recipe.base)|e }})</span>{% endif %}</h3>
+{% for g in recipe.ing %}
+{% if g.title and recipe.ing|length > 1 %}
+        <h4>{{ g.title|e }}</h4>
+{% endif %}
+        <ul class="rb2-ing-show">
+{% for r in g.rows %}
+            <li><span class="rb2-ing-qty">{{ r.qty|e }} {{ r.unit|e }}</span> {{ r.name|e }}{% if r.hint %}, <span class="rb2-hint">{{ r.hint|e }}</span>{% endif %}</li>
+{% endfor %}
+        </ul>
+{% endfor %}
+{% endif %}
         <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:SHOW_NEXT')|e }}</p>
 {% else %}
 {% include 'recipe_form.twig' %}

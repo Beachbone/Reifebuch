@@ -34,6 +34,14 @@ Reifeschritte und die Schnittstelle zu reifpi übernommen, beides darf sich dabe
   - Seiten mit ReifeBuch: Seite, Pfad, Abschnitt, Sichtbarkeit, Links „Seite bearbeiten“ und „Ansehen“.
   - Hinweise, z. B. Rezepte ohne Kategorie, unbenutzte Programme, gefundene v1-Tabellen, Demo-Daten bei leerem Buch.
 
+### Reiter Kategorien
+
+- Aufbau wie der Explorer: links Baum mit Anzahl und Suche, rechts das Formular der gewählten Kategorie.
+- „Neue Kategorie“ legt unter der markierten an, die Höchsttiefe wird geprüft.
+- Formular: Name (Pflicht), Kurzname (erzeugt, alte bleiben als Umleitung), übergeordnete Kategorie, Bild über `MediaUploadArea`, Beschreibung, Schalter „Im Frontend anzeigen“.
+- Ziehen im Baum sortiert nur innerhalb einer Ebene. Den Elternknoten ändert das Feld „Übergeordnete Kategorie“.
+- Löschen nur, wenn die Kategorie leer ist (keine Unterkategorien, keine Rezepte). Sonst ist die Schaltfläche gesperrt und nennt den Grund.
+
 ## Kategorien und Schlagwörter
 
 - Baum mit einstellbarer Höchsttiefe (Standard 3).

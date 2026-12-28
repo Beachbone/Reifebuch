@@ -171,14 +171,18 @@ Beim Umrechnen wird sinnvoll gerundet, mit mindestens einer Nachkommastelle (Anz
 - **ZIP** mit `manifest.json` (Format, Version, Datum, Anzahlen), `data.json` (lesbar) und `media/` (Bilder, Pfade relativ).
 - Verweise in der Datei nur über UUIDs.
 - **Export:** ganzes Buch oder Auswahl (einzelne Rezepte oder eine Kategorie mit Inhalt). Abhängige Kategorien, Schlagwörter und Reifeprogramme werden mitgenommen.
+  - Bedienung: Kategorienbaum mit Häkchen bis zu den Rezepten, oben „Ganzes Buch“. Zusammenfassung (Rezepte, Kategorien, Programme, Bilder, Größe) und „ZIP herunterladen“.
+  - Häkchen „Entwürfe mitnehmen“, Standard aus.
 - **Import** (nur Admins):
+  - Ablauf: ZIP hochladen (Grenze aus PHP wird angezeigt) → Vorschau → Ausführen mit Ergebnis („7 angelegt, 1 übersprungen“) und Links.
+  - Der Status aus der Datei bleibt erhalten.
   - Vorschau mit Anzahlen. Für schon vorhandene Einträge wählt man überspringen, überschreiben oder als Kopie anlegen.
   - Ein Import läuft in einer Transaktion.
   - Doppelte Bilder werden am Inhalt erkannt und nur einmal abgelegt.
   - Fehlende Kategorien werden standardmäßig mit ganzem Pfad angelegt. In der Vorschau kann man stattdessen eine Zielkategorie wählen.
   - Prüfungen: nur bekannte Dateien im ZIP, nur echte Bilder, kein Pfad außerhalb des Zielordners, Größengrenzen, HTML wird bereinigt.
   - Bilder werden mit `MediaEditor::fit()` auf das Höchstmaß gebracht.
-- **Demo-Inhalte** werden in diesem Format mitgeliefert und lassen sich im Backend importieren.
+- **Demo-Inhalte** werden in diesem Format mitgeliefert. Ein eigener Knopf „Demo-Inhalte importieren“ steigt direkt bei der Vorschau ein.
 - **Import aus v1:** Er liest die Tabellen von `mod_reifebuch` und nimmt denselben Importweg. Der Reiter dafür erscheint nur, solange diese Tabellen vorhanden sind.
 
 ## Schnittstelle zu reifpi

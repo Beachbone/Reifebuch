@@ -198,6 +198,32 @@ reifpi (`app/api/import_recipe.py`) lädt Reifeprogramme über die Rezeptseite. 
 - Abrufbar ist sie immer, wenn die Funktion „Reifeprogramme verwenden“ an ist und das Rezept ein Programm hat. „Reifeprogramm öffentlich zeigen“ betrifft nur die Anzeige im ReifeBuch, nicht reifpi. Kein Zugriffsschlüssel.
 - Im Rezept gibt es den Knopf „Link für reifpi kopieren“. ReifeBuch schickt nichts an den Pi.
 - Die Programm-UUID wird mitgeliefert, damit reifpi ein vorhandenes Programm erkennen und aktualisieren kann.
+- Auch bei Rezepten im Status Entwurf abrufbar, damit ein Programm vor der Veröffentlichung am Pi getestet werden kann.
+
+### Aufbau der Ausgabe
+
+JSON-LD vom Schema.org-Typ `HowTo`, Content-Type `application/ld+json`. Klimawerte mit eigenem Präfix `rb:`, das auf die eigene Installation zeigt:
+
+```json
+{
+  "@context": {"@vocab": "https://schema.org/", "rb": "<WB_URL>/modules/reifebuch/ns#"},
+  "@type": "HowTo",
+  "identifier": "<Programm-UUID>",
+  "name": "Weichkäse Standard",
+  "description": "…",
+  "url": "<Rezept-URL>",
+  "totalTime": "PT504H",
+  "rb:formatVersion": 1,
+  "step": [
+    {"@type": "HowToStep", "position": 1, "duration": "PT48H",
+     "text": "Bis die Rinde trocken ist.",
+     "rb:temperature": 18, "rb:humidity": 70, "rb:mode": 1,
+     "rb:targetWeightLossPct": null}
+  ]
+}
+```
+
+Anpassung in reifpi: `format=reifpi` anhängen, `step` und die `rb:`-Felder lesen, Programm über `identifier` wiedererkennen. Der alte Weg über `recipeInstructions` bleibt als Rückfall, solange v1 läuft.
 
 ## Weitere Wünsche
 
@@ -205,5 +231,4 @@ reifpi (`app/api/import_recipe.py`) lädt Reifeprogramme über die Rezeptseite. 
 
 ## Offen
 
-- Schnittstelle zu reifpi
 - Datenmodell (Tabellen) aus den Entscheidungen oben

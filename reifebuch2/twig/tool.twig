@@ -1,0 +1,89 @@
+{#
+    reifebuch2/twig/tool.twig — the admin tool with its tabs.
+
+    tab          key of the open tab
+    tabs         [ {key, label, icon, url}, … ]
+    stage        stage in which the open tab gets its content
+    v1_present   tables of ReifeBuch 1 exist
+
+    overview (stage 1: check of the installation)
+      tables       [ {name, exists, rows}, … ]
+      all_present  bool
+      db_driver    'mysql' | 'sqlite'
+      sections     [ {section_id, page_id, page_title, link, edit_url}, … ]
+    settings
+      settings     [ {name, value}, … ]
+
+    The core's Twig does not escape: every value goes through |e.
+#}
+<section class="cp-main mod_reifebuch2">
+    <nav class="cp-tabs" aria-label="{{ L_('MOD_REIFEBUCH2:ADMIN_TOOL')|e }}">
+        <ul>
+{% for t in tabs %}
+            <li><a class="tab{{ t.key == tab ? ' sel' }}" href="{{ t.url|e }}"{{ t.key == tab ? ' aria-current="page"' }}><i class="fa {{ t.icon }}" aria-hidden="true"></i> {{ t.label|e }}</a></li>
+{% endfor %}
+        </ul>
+    </nav>
+    <div class="cp-pane-inlay">
+{% if tab == 'overview' %}
+        <h2>{{ L_('MOD_REIFEBUCH2:CHECK')|e }}</h2>
+{% if all_present %}
+        <p class="alert alert-success">{{ L_('MOD_REIFEBUCH2:ALL_TABLES_OK', tables|length)|e }}</p>
+{% else %}
+        <p class="alert alert-danger">{{ L_('MOD_REIFEBUCH2:TABLES_MISSING')|e }}</p>
+{% endif %}
+        <p>{{ L_('MOD_REIFEBUCH2:DB_DRIVER')|e }}: <strong>{{ db_driver|e }}</strong></p>
+        <div style="overflow-x:auto">
+        <table class="cp-table">
+            <thead><tr>
+                <th scope="col">{{ L_('MOD_REIFEBUCH2:TABLE')|e }}</th>
+                <th scope="col">{{ L_('MOD_REIFEBUCH2:STATUS')|e }}</th>
+                <th scope="col">{{ L_('MOD_REIFEBUCH2:ROWS')|e }}</th>
+            </tr></thead>
+            <tbody>
+{% for t in tables %}
+                <tr>
+                    <th scope="row"><code>{{ t.name|e }}</code></th>
+                    <td>{{ t.exists ? L_('MOD_REIFEBUCH2:PRESENT')|e : ('<strong>' ~ L_('MOD_REIFEBUCH2:MISSING')|e ~ '</strong>') }}</td>
+                    <td>{{ t.rows }}</td>
+                </tr>
+{% endfor %}
+            </tbody>
+        </table>
+        </div>
+
+        <h2>{{ L_('MOD_REIFEBUCH2:SECTIONS')|e }}</h2>
+{% if sections %}
+        <ul>
+{% for s in sections %}
+            <li><a href="{{ s.edit_url|e }}">{{ (s.page_title ?: ('#' ~ s.page_id))|e }}</a> <small>({{ s.link|e }}, #{{ s.section_id }})</small></li>
+{% endfor %}
+        </ul>
+{% else %}
+        <p>—</p>
+{% endif %}
+{% if v1_present %}
+        <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:V1_FOUND')|e }}</p>
+{% endif %}
+
+{% elseif tab == 'settings' %}
+        <p>{{ L_('MOD_REIFEBUCH2:SETTINGS_READONLY')|e }}</p>
+        <div style="overflow-x:auto">
+        <table class="cp-table">
+            <thead><tr>
+                <th scope="col">{{ L_('MOD_REIFEBUCH2:SETTING')|e }}</th>
+                <th scope="col">{{ L_('MOD_REIFEBUCH2:VALUE')|e }}</th>
+            </tr></thead>
+            <tbody>
+{% for s in settings %}
+                <tr><th scope="row"><code>{{ s.name|e }}</code></th><td>{{ s.value|e }}</td></tr>
+{% endfor %}
+            </tbody>
+        </table>
+        </div>
+
+{% else %}
+        <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:COMING_IN', stage)|e }}</p>
+{% endif %}
+    </div>
+</section>

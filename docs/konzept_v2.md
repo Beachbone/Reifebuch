@@ -269,6 +269,19 @@ Alle Tabellen mit Präfix `mod_reifebuch2_`. Zeitstempel als INT (Unix-Zeit). Fr
 | `slugs` | kind (recipe/category), entity_id, slug (alte Kurznamen für Umleitungen) |
 | `sections` | section_id, page_id, start_category_id |
 
+## Umsetzungsplan
+
+Code im Ordner `reifebuch2/` auf dem Zweig `v2`, ZIP mit `tools/build.sh` (landet in `dist/`). Jede Stufe ergibt ein installierbares ZIP.
+
+1. Grundgerüst: info, precheck (WBCE ≥ 1.7.0, PHP ≥ 8.1), install/upgrade/uninstall, Tabellen, Einstellungen, Sprachen DE/EN, leerer Seitenabschnitt, Admin-Tool mit Reitern ✔ (2.0.0-dev.1)
+2. Kategorien im Admin-Tool
+3. Rezept im Seitenabschnitt: Explorer, Formular, Bilder, Schlagwörter
+4. Reifeprogramme: Rezept-Reiter, Admin-Reiter, Ausgabe `format=reifpi`, danach reifpi anpassen
+5. Frontend
+6. Export/Import und Demo-Inhalte
+7. Import aus v1
+8. Übersicht, Einstellungen, Schlagwörter-Reiter, Feinschliff, Sicherheitsprüfung
+
 ## Offen
 
-- Umsetzungsplan (Reihenfolge der Bausteine)
+- nichts

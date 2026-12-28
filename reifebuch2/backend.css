@@ -1,0 +1,8 @@
+/* ReifeBuch 2 — backend */
+.mod_reifebuch2 .rb2-explorer { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.mod_reifebuch2 .rb2-tree { flex: 0 0 260px; max-width: 100%; border: 1px solid var(--border, #dde1e8); border-radius: 4px; padding: 8px; }
+.mod_reifebuch2 .rb2-tree ul { list-style: none; margin: 0; padding: 0; }
+.mod_reifebuch2 .rb2-node { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px; border-radius: 4px; }
+.mod_reifebuch2 [aria-selected="true"] > .rb2-node { font-weight: 600; box-shadow: inset 3px 0 0 var(--accent, #447fbc); }
+.mod_reifebuch2 .rb2-count { margin-left: auto; font-size: 12px; font-weight: 400; }
+.mod_reifebuch2 .rb2-content { flex: 1 1 400px; min-width: 0; }

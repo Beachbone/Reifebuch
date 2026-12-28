@@ -1,0 +1,25 @@
+{#
+    reifebuch2/twig/modify.twig — the page section in the backend.
+    Stage 1: frame of the explorer (tree left, content right), no data yet.
+
+    section_id, recipe_count, is_admin, tool_url
+#}
+<section class="cp-main mod_reifebuch2" id="rb2_{{ section_id }}">
+    <div class="rb2-explorer">
+        <nav class="rb2-tree" aria-label="{{ L_('MOD_REIFEBUCH2:TREE')|e }}">
+            <ul role="tree">
+                <li role="treeitem" aria-selected="true"><span class="rb2-node"><i class="fa fa-book" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:ALL_RECIPES')|e }} <span class="rb2-count">{{ recipe_count }}</span></span></li>
+            </ul>
+        </nav>
+        <div class="rb2-content">
+            <h2>{{ L_('MOD_REIFEBUCH2:ALL_RECIPES')|e }}</h2>
+{% if recipe_count == 0 %}
+            <p>{{ L_('MOD_REIFEBUCH2:EMPTY_BOOK')|e }}</p>
+{% endif %}
+            <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:COMING_IN', 3)|e }}</p>
+{% if is_admin %}
+            <p><a href="{{ tool_url|e }}"><i class="fa fa-cog" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:ADMIN_TOOL')|e }}</a></p>
+{% endif %}
+        </div>
+    </div>
+</section>

@@ -12,6 +12,7 @@ Reifeschritte und die Schnittstelle zu reifpi übernommen, beides darf sich dabe
 | WBCE-Version | nur 1.7+ (Versionssperre per `precheck.php`) |
 | Datenbank | MySQL/MariaDB **und** SQLite: nur Platzhalter-Abfragen, Schema über `importSql` + `{TABLE_ENGINE}`, Schema-Helfer des Cores, keine MySQL-Sonderbefehle |
 | Modulordner | neu: `reifebuch` (v1 = `mod_reifebuch` bleibt bis nach dem Import unberührt) |
+| Tabellenpräfix | `mod_reifebuch2_`, weil `mod_reifebuch_*` schon die Tabellen von v1 sind |
 | Repo | dieses Repo, v1 bleibt im Verlauf erhalten |
 | Bücher | ein globales Rezeptbuch, Tabellen haben trotzdem `book_id` (Standard 1) |
 | IDs | jeder Eintrag hat zusätzlich eine `uuid` (für Export/Import) |
@@ -229,6 +230,27 @@ Anpassung in reifpi: `format=reifpi` anhängen, `step` und die `rb:`-Felder lese
 
 - ~~Im Admin-Tool eine Liste der Seiten mit ReifeBuch-Abschnitt~~ → Übersicht im Admin-Tool.
 
+## Datenmodell
+
+Alle Tabellen mit Präfix `mod_reifebuch2_`. Zeitstempel als INT (Unix-Zeit). Fremdschlüssel werden nicht von der Datenbank erzwungen, Löschen und Aufräumen erledigt das Modul in einer Transaktion.
+
+| Tabelle | Inhalt |
+|---|---|
+| `recipes` | id, uuid, book_id, slug, title, teaser, description, status, source_label, source_url, work_min, wait_min, base_qty, base_unit, scalable, notes_internal, program_id, v1_id, created_at/by, updated_at/by |
+| `categories` | id, uuid, book_id, parent_id, slug, name, description, image, visible, position, v1_id |
+| `recipe_categories` | recipe_id, category_id, is_main |
+| `tags` | id, uuid, book_id, slug, name, name_lc |
+| `recipe_tags` | recipe_id, tag_id |
+| `groups` | id, recipe_id, kind (ingredients/steps), title, position |
+| `ingredients` | id, recipe_id, group_id, position, qty, unit, name, hint, no_scale |
+| `steps` | id, recipe_id, group_id, position, text, duration_min, temp |
+| `programs` | id, uuid, book_id, name, description, v1_id, created_at/by, updated_at/by |
+| `program_steps` | id, program_id, position, duration_h, temp, humidity, mode, weight_loss_pct, notes |
+| `images` | id, recipe_id, role (main/gallery/step), step_id, path, caption, alt, position, hash |
+| `slugs` | kind (recipe/category), entity_id, slug (alte Kurznamen für Umleitungen) |
+| `settings` | book_id, name, value |
+| `sections` | section_id, page_id, start_category_id |
+
 ## Offen
 
-- Datenmodell (Tabellen) aus den Entscheidungen oben
+- Umsetzungsplan (Reihenfolge der Bausteine)

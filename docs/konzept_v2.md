@@ -229,6 +229,24 @@ Anpassung in reifpi: `format=reifpi` anhängen, `step` und die `rb:`-Felder lese
 
 - ~~Im Admin-Tool eine Liste der Seiten mit ReifeBuch-Abschnitt~~ → Übersicht im Admin-Tool.
 
+## Core-Bausteine (WBCE 1.7, geprüft am Stand `eb3b5d3`, 28.12.2026)
+
+| Zweck | Baustein |
+|---|---|
+| Export/Import-ZIP | `WbceZipper` (läuft auch ohne PHP-Erweiterung zip). Einträge mit `names()`/`getFromIndex()` lesen und selbst prüfen, Bilder nie per `unpack()` ablegen. Packen mit `WbceZipper::pack()` |
+| Bilder | `MediaUploadArea`, `MediaEditor::fit()`, `MediaThumbs` (Vorschauen im Backend), `MediaTrash` (gelöschte Rezeptbilder bleiben wiederherstellbar), `MediaUsage` (vor dem Löschen prüfen, ob ein Bild woanders benutzt wird) |
+| Datenbank | `fetchAll`/`fetchRow`/`fetchValue`, `insertRow`/`upsertRow`/`deleteRow`, `transaction()`, `importSql` + `{TABLE_ENGINE}`, Schema-Helfer (`addField`, `addIndex`, `tableExists` …) |
+| Sortierung | `Order` (Position in Kategorien, Gruppen, Zutaten, Schritten, Programmschritten) |
+| Links, Sitemap, SEO | eigene `LinkResolver.php` im Modulordner: Rezepte als `[reifebuch2:NN]` im Link-Dialog, `sitemapItems()` für die Sitemap, `currentItemId()`/`backendEditUrl()` für das Frontend-Bearbeiten, `itemMeta()` für Titel, Beschreibung und Bild der Rezeptseite |
+| Kopfbereich | `I::insertTitle()`, `I::insertMetaTag()` (escapt selbst), `I::insertCssFile()`, `I::loadPlugin()` |
+| Suche | `search_index.php` für WBCE Search (Vorlage: news_img, `modules/wbce_search/SEARCH_INDEX_HOWTO.md`) |
+| Backend-Oberfläche | Twig, `wbeSelect` (Kategorien- und Schlagwort-Auswahl mit Suche), `CharCounter` (Kurztext), `micromodal` (Bestätigungen, Zusammenführen), `Alerts` (Toasts), `WysiwygEditor` |
+| Sicherheit | FTAN, `getIDKEY`/`checkIDKEY`, `BackendAjax::denyIfAjax()` für Script-Anfragen, `hasToolPermission` |
+| Texte und Zeiten | `Lang`/`LangPlural` („1 Rezept / 2 Rezepte“), `DateTimeFormat` (Datumsausgabe, „vor 2 Tagen“), `page_filename()` als Grundlage für Kurznamen |
+| Links zu Seiten | `Wbce::pageLink()` für die Liste „Seiten mit ReifeBuch“ |
+
+Nicht genutzt: `PlainMDE` (Beschreibung nutzt den WYSIWYG-Editor), `LinkWidget` (Quelle ist eine freie URL), `MediaFetch` (kein Bild-Download von Adressen), `LayoutParser` (Frontend über Twig), `PageTree`, `htmx` (erst bei Bedarf).
+
 ## Datenmodell
 
 Alle Tabellen mit Präfix `mod_reifebuch2_`. Zeitstempel als INT (Unix-Zeit). Fremdschlüssel werden nicht von der Datenbank erzwungen, Löschen und Aufräumen erledigt das Modul in einer Transaktion.

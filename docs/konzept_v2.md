@@ -13,7 +13,8 @@ Reifeschritte und die Schnittstelle zu reifpi übernommen, beides darf sich dabe
 | Datenbank | MySQL/MariaDB **und** SQLite: nur Platzhalter-Abfragen, Schema über `importSql` + `{TABLE_ENGINE}`, Schema-Helfer des Cores, keine MySQL-Sonderbefehle |
 | Modulordner | neu: `reifebuch2`, Tabellen `mod_reifebuch2_*`, Medien `media/reifebuch2/` (v1 = `mod_reifebuch` mit `media/reifebuch/` bleibt bis nach dem Import unberührt) |
 | Repo | dieses Repo, v1 bleibt im Verlauf erhalten |
-| Bücher | ein globales Rezeptbuch, Tabellen haben trotzdem `book_id` (Standard 1) |
+| Bücher | ein globales Rezeptbuch, keine `book_id`. Mehrere Bücher ließen sich später per Upgrade nachrüsten |
+| Einstellungen | Core-Klasse `Settings` mit Präfix `reifebuch2_`, keine eigene Tabelle |
 | IDs | jeder Eintrag hat zusätzlich eine `uuid` (für Export/Import) |
 | Bildpfade | immer relativ zum Media-Ordner |
 | Sprachen | DE/EN über `Lang::loadLanguage()` |
@@ -241,6 +242,7 @@ Anpassung in reifpi: `format=reifpi` anhängen, `step` und die `rb:`-Felder lese
 | Kopfbereich | `I::insertTitle()`, `I::insertMetaTag()` (escapt selbst), `I::insertCssFile()`, `I::loadPlugin()` |
 | Suche | `search_index.php` für WBCE Search (Vorlage: news_img, `modules/wbce_search/SEARCH_INDEX_HOWTO.md`) |
 | Backend-Oberfläche | Twig, `wbeSelect` (Kategorien- und Schlagwort-Auswahl mit Suche), `CharCounter` (Kurztext), `micromodal` (Bestätigungen, Zusammenführen), `Alerts` (Toasts), `WysiwygEditor` |
+| Einstellungen | `Settings::get()`/`set()`/`getByPrefix('reifebuch2_')`, beim Deinstallieren mit `Settings::delete()` entfernen |
 | Sicherheit | FTAN, `getIDKEY`/`checkIDKEY`, `BackendAjax::denyIfAjax()` für Script-Anfragen, `hasToolPermission` |
 | Texte und Zeiten | `Lang`/`LangPlural` („1 Rezept / 2 Rezepte“), `DateTimeFormat` (Datumsausgabe, „vor 2 Tagen“), `page_filename()` als Grundlage für Kurznamen |
 | Links zu Seiten | `Wbce::pageLink()` für die Liste „Seiten mit ReifeBuch“ |
@@ -253,19 +255,18 @@ Alle Tabellen mit Präfix `mod_reifebuch2_`. Zeitstempel als INT (Unix-Zeit). Fr
 
 | Tabelle | Inhalt |
 |---|---|
-| `recipes` | id, uuid, book_id, slug, title, teaser, description, status, source_label, source_url, work_min, wait_min, base_qty, base_unit, scalable, notes_internal, program_id, v1_id, created_at/by, updated_at/by |
-| `categories` | id, uuid, book_id, parent_id, slug, name, description, image, visible, position, v1_id |
+| `recipes` | id, uuid, slug, title, teaser, description, status, source_label, source_url, work_min, wait_min, base_qty, base_unit, scalable, notes_internal, program_id, v1_id, created_at/by, updated_at/by |
+| `categories` | id, uuid, parent_id, slug, name, description, image, visible, position, v1_id |
 | `recipe_categories` | recipe_id, category_id, is_main |
-| `tags` | id, uuid, book_id, slug, name, name_lc |
+| `tags` | id, uuid, slug, name, name_lc |
 | `recipe_tags` | recipe_id, tag_id |
 | `groups` | id, recipe_id, kind (ingredients/steps), title, position |
 | `ingredients` | id, recipe_id, group_id, position, qty, unit, name, hint, no_scale |
 | `steps` | id, recipe_id, group_id, position, text, duration_min, temp |
-| `programs` | id, uuid, book_id, name, description, v1_id, created_at/by, updated_at/by |
+| `programs` | id, uuid, name, description, v1_id, created_at/by, updated_at/by |
 | `program_steps` | id, program_id, position, duration_h, temp, humidity, mode, weight_loss_pct, notes |
 | `images` | id, recipe_id, role (main/gallery/step), step_id, path, caption, alt, position, hash |
 | `slugs` | kind (recipe/category), entity_id, slug (alte Kurznamen für Umleitungen) |
-| `settings` | book_id, name, value |
 | `sections` | section_id, page_id, start_category_id |
 
 ## Offen

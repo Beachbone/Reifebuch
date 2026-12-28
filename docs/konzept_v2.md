@@ -1,0 +1,136 @@
+# ReifeBuch 2 – Konzept
+
+Stand: 28.12.2026 · Status: in Abstimmung
+
+ReifeBuch 2 ist eine Neuentwicklung für WBCE CMS 1.7+. Aus Version 1 werden nur die
+Reifeschritte und die Schnittstelle zu reifpi übernommen, beides darf sich dabei ändern.
+
+## Rahmen
+
+| Punkt | Entscheidung |
+|---|---|
+| WBCE-Version | nur 1.7+ (Versionssperre per `precheck.php`) |
+| Datenbank | MySQL/MariaDB **und** SQLite: nur Platzhalter-Abfragen, Schema über `importSql` + `{TABLE_ENGINE}`, Schema-Helfer des Cores, keine MySQL-Sonderbefehle |
+| Modulordner | neu: `reifebuch` (v1 = `mod_reifebuch` bleibt bis nach dem Import unberührt) |
+| Repo | dieses Repo, v1 bleibt im Verlauf erhalten |
+| Bücher | ein globales Rezeptbuch, Tabellen haben trotzdem `book_id` (Standard 1) |
+| IDs | jeder Eintrag hat zusätzlich eine `uuid` (für Export/Import) |
+| Bildpfade | immer relativ zum Media-Ordner |
+| Sprachen | DE/EN über `Lang::loadLanguage()` |
+| Oberfläche | `cp-*`-Klassen nach dem WBCE-1.7-Backend-Design-System, Twig-Templates |
+
+## Rechte
+
+- **Seitenabschnitt** (`modify.php`): Rezepte bearbeiten. Das darf jeder mit Seitenrechten auf der Seite.
+  - Redakteure dürfen neue **Schlagwörter** sofort anlegen.
+  - Redakteure dürfen **Reifeprogramme** anlegen und klonen. Ein Programm, das nur dieses Rezept nutzt, dürfen sie direkt ändern. Wird es auch von anderen Rezepten genutzt, ist es für sie schreibgeschützt („Klonen und bearbeiten“). Admins dürfen ein gemeinsames Programm für alle ändern, mit Warnung.
+- **Admin-Tool** (nur Admins): Einstellungen, Kategorien, Übersicht der Reifeprogramme (Umbenennen, Löschen, Aufräumen), Schlagwörter, Export/Import, Import aus v1.
+
+## Kategorien und Schlagwörter
+
+- Baum mit einstellbarer Höchsttiefe (Standard 3).
+- Ein Rezept kann in mehreren Kategorien stehen, eine davon ist die **Hauptkategorie** (Brotkrumenpfad).
+- Eine Kategorie kann Unterkategorien und eigene Rezepte zugleich haben.
+- Je Kategorie: Name, Bild, optionale Beschreibung, Sortierung per Ziehen.
+- Schlagwörter als Querverbindung und Filter im Frontend. Beim Vergleich wird Groß-/Kleinschreibung ignoriert.
+
+## Rezept
+
+### Formular
+
+Reiter **Grunddaten | Zutaten | Zubereitung | Reifeprogramm & Bilder**, gespeichert wird alles gemeinsam in einer Transaktion. Reiter mit Fehlern werden markiert, beim Speichern springt das Formular zum ersten Fehler.
+
+### Grunddaten
+
+| Feld | Regel |
+|---|---|
+| Titel | Pflicht, max. 200 Zeichen |
+| Kurzname | aus dem Titel erzeugt (ä → ae, Leerzeichen → `-`), änderbar, eindeutig (`-2` usw.). Alte Kurznamen bleiben gespeichert und werden auf den neuen umgeleitet |
+| Kurztext | reiner Text, max. 300 Zeichen mit Zähler. Wird für Kacheln, Listen und die Meta-Beschreibung genutzt. Ist er leer, wird er aus der Beschreibung gebildet (Länge einstellbar) |
+| Beschreibung | Editor laut Einstellung (`WysiwygEditor::choices()`; TipTap erscheint automatisch, sobald installiert) |
+| Status | Entwurf / Veröffentlicht, Standard Entwurf |
+| Quelle | Bezeichnung + URL (nur http/https), beides optional |
+| Kategorien | Auswahl mit Suche und Pfadanzeige, mindestens eine, eine davon Hauptkategorie |
+| Schlagwörter | Eingabe mit Vorschlägen, Enter/Komma übernimmt |
+| Arbeitszeit, Wartezeit | Zahl + Einheit (Min./Std./Tage), gespeichert in Minuten |
+| Reifezeit, Gesamtzeit | berechnet, nur Anzeige |
+| **Grundmenge** | Zahl + Einheit (Freitext mit Vorschlägen), z. B. „10 l Milch“. Schalter „Mengen umrechenbar“ |
+| Interne Notizen | erscheinen nie im Frontend |
+
+Beim Umrechnen wird sinnvoll gerundet, mit mindestens einer Nachkommastelle (Anzahl einstellbar). Mengen in „Stück“ bleiben ganzzahlig.
+
+### Zutaten
+
+- Gruppen, eine Überschrift erscheint nur bei mehr als einer Gruppe.
+- Je Zeile: Menge (optional), Einheit, Zutat (Pflicht), Hinweis, Schalter „skaliert nicht“.
+- Sortieren per Ziehen, auch zwischen Gruppen. Keine Mengenbereiche.
+- **Liste einfügen**: Text wird in Menge/Einheit/Zutat/Hinweis zerlegt (`1,5`, `1/2`, `½`, Klammer- oder Komma-Hinweis, `…:` wird zur Gruppe), mit Vorschau als Tabelle, dann an die Liste angehängt.
+
+### Zubereitung
+
+- Gruppen wie bei den Zutaten, die Schritte sind über alle Gruppen durchnummeriert.
+- Je Schritt: reiner Text (Pflicht), optional Dauer, Temperatur und ein Bild. Dauer und Temperatur erscheinen im Frontend als Kennzeichen.
+- Liste einfügen: jede Zeile bzw. jeder Absatz wird ein Schritt, eine vorangestellte Nummerierung wird entfernt.
+
+### Reifeprogramm
+
+- Eigenständig und wiederverwendbar, ein Rezept verweist auf ein Programm oder auf keines.
+- Programm: Name, Beschreibung, Schritte (max. 20).
+- Je Schritt:
+
+| Feld | Grenze |
+|---|---|
+| Dauer (Std. oder Tage, gespeichert in Std.) | 1–9999 Std. |
+| Zieltemperatur °C | −2 bis 40 |
+| Zielfeuchte % | 0–100, optional bei Modus „Nur Temperatur“ |
+| Modus | 1 = Volle Regelung (Standard), 2 = Nur Temperatur |
+| Ziel-Gewichtsverlust % | optional |
+| Notizen | Freitext |
+
+- Bearbeitung direkt im Rezept-Reiter (siehe Rechte), Prüfung gegen die Grenzen von reifpi, Gesamtdauer wird angezeigt.
+
+### Bilder
+
+- Hauptbild, Galerie und Schrittbilder über **`MediaUploadArea`** aus dem Core. Bilder werden auf das einstellbare Höchstmaß verkleinert und kommen in einen eigenen Ordner `media/reifebuch/<Rezept>/`. Je Bild gibt es eine Bildunterschrift oder einen Alternativtext.
+- Das Format bleibt erhalten, eine Umwandlung (WebP/AVIF/JPG) ist als Einstellung zuschaltbar.
+- Bilder aus der Mediathek können nicht übernommen werden.
+- Fehlt das Hauptbild, wird das erste Galeriebild verwendet, sonst ein Standardbild.
+
+## Frontend
+
+- **Startseite:** Hauptkategorien als Kacheln, Suche, Filter nach Schlagwörtern.
+- **Kategorieseite:** Brotkrumenpfad, Unterkategorien, darunter Rezepte mit Sortierung und Blättern.
+- **Rezeptseite:** Kopfbereich mit Bild, Zeiten, Schlagwörtern; Mengenrechner; Zutaten und Schritte in Gruppen; Reifeprogramm als Tabelle mit Klartext-Modus und Gesamtdauer; Galerie; Quelle.
+- Druckansicht über ein eigenes Druck-CSS.
+- Strukturierte Daten (Schema.org Recipe) über `json_encode`.
+- Lesbare Adressen: `?recipe=camembert`.
+
+## Export/Import
+
+- **ZIP** mit `manifest.json` (Format, Version, Datum, Anzahlen), `data.json` (lesbar) und `media/` (Bilder, Pfade relativ).
+- Verweise in der Datei nur über UUIDs.
+- **Export:** ganzes Buch oder Auswahl (einzelne Rezepte oder eine Kategorie mit Inhalt). Abhängige Kategorien, Schlagwörter und Reifeprogramme werden mitgenommen.
+- **Import** (nur Admins):
+  - Vorschau mit Anzahlen. Für schon vorhandene Einträge wählt man überspringen, überschreiben oder als Kopie anlegen.
+  - Ein Import läuft in einer Transaktion.
+  - Doppelte Bilder werden am Inhalt erkannt und nur einmal abgelegt.
+  - Fehlende Kategorien werden standardmäßig mit ganzem Pfad angelegt. In der Vorschau kann man stattdessen eine Zielkategorie wählen.
+  - Prüfungen: nur bekannte Dateien im ZIP, nur echte Bilder, kein Pfad außerhalb des Zielordners, Größengrenzen, HTML wird bereinigt.
+  - Bilder werden mit `MediaEditor::fit()` auf das Höchstmaß gebracht.
+- **Demo-Inhalte** werden in diesem Format mitgeliefert und lassen sich im Backend importieren.
+- **Import aus v1:** Er liest die Tabellen von `mod_reifebuch` und nimmt denselben Importweg. Der Reiter dafür erscheint nur, solange diese Tabellen vorhanden sind.
+
+## Schnittstelle zu reifpi
+
+reifpi (`app/api/import_recipe.py`) lädt Reifeprogramme über die Rezeptseite mit `format=json-ld`. Beide Seiten laufen nur beim Entwickler und dürfen gemeinsam angepasst werden. Details folgen.
+
+## Weitere Wünsche
+
+- Im Admin-Tool eine Liste der Seiten, auf denen ein ReifeBuch-Abschnitt steht, mit Direktlink.
+
+## Offen
+
+- Rezeptliste im Seitenabschnitt
+- Admin-Tool im Detail (Einstellungen, Kategorien, Programme, Schlagwörter)
+- Schnittstelle zu reifpi
+- Datenmodell (Tabellen) aus den Entscheidungen oben

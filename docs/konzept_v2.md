@@ -34,6 +34,15 @@ Reifeschritte und die Schnittstelle zu reifpi übernommen, beides darf sich dabe
 - Je Kategorie: Name, Bild, optionale Beschreibung, Sortierung per Ziehen.
 - Schlagwörter als Querverbindung und Filter im Frontend. Beim Vergleich wird Groß-/Kleinschreibung ignoriert.
 
+## Rezeptliste im Seitenabschnitt
+
+Explorer-Ansicht: links der Kategorienbaum, rechts je nach Auswahl die Liste oder das Rezept.
+
+- **Baum:** „Alle Rezepte“ und darunter die Kategorien mit Anzahl. Er hat eine Suche (Kategorie oder Rezept), und Rezepte lassen sich als Blätter einblenden. Kategorien werden hier nicht angelegt oder verschoben, das geschieht im Admin-Tool.
+- **Kategorie gewählt:** Pfad, Rezeptliste (Bild, Titel, Status, Reifeprogramm, Geändert, Aktionen Bearbeiten/Duplizieren/Ansehen/Löschen), Statusfilter, Schalter „Mit Unterkategorien“. „Neues Rezept hier“ legt das Rezept gleich in dieser Kategorie an.
+- **Rezept gewählt:** Umschalter Anzeigen/Bearbeiten, das Formular mit den Reitern erscheint rechts, der Baum bleibt stehen.
+- Mockup: https://claude.ai/artifact/9TPXky2oRxBpBEgetRQSzo (Variante C)
+
 ## Rezept
 
 ### Formular
@@ -130,7 +139,6 @@ reifpi (`app/api/import_recipe.py`) lädt Reifeprogramme über die Rezeptseite m
 
 ## Offen
 
-- Rezeptliste im Seitenabschnitt
 - Admin-Tool im Detail (Einstellungen, Kategorien, Programme, Schlagwörter)
 - Schnittstelle zu reifpi
 - Datenmodell (Tabellen) aus den Entscheidungen oben

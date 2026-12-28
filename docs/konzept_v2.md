@@ -57,6 +57,27 @@ Reifeschritte und die Schnittstelle zu reifpi übernommen, beides darf sich dabe
 - Zusammenführen: mehrere markieren, eines als Ziel wählen.
 - Löschen auch bei Nutzung, nach Bestätigung („wird aus X Rezepten entfernt“). Aufräumen löscht alle unbenutzten.
 
+### Reiter Einstellungen
+
+| Gruppe | Einstellung | Standard |
+|---|---|---|
+| Allgemein | Höchsttiefe der Kategorien | 3 |
+| | Editor für Beschreibungen (`WysiwygEditor::choices()`) | Core-Standard |
+| | **Reifeprogramme verwenden** (aus: Reiter im Rezept, Admin-Reiter, Frontend-Anzeige und JSON-LD-Ausgabe für reifpi entfallen, gespeicherte Daten bleiben erhalten) | an |
+| Rezepte | Länge des automatischen Kurztexts | 160 Zeichen |
+| | Nachkommastellen beim Umrechnen (min. 1) | 1 |
+| | Einheiten-Vorschläge (eine pro Zeile) | g, kg, ml, l, Stück, Prise, … |
+| Bilder | Höchstmaß Breite × Höhe | 2000 × 2000 px |
+| | Umwandeln | aus (WebP / AVIF / JPG) |
+| | Qualität bei Umwandlung | 82 |
+| Frontend | Rezepte pro Seite | 12 |
+| | Standard-Sortierung | Titel A–Z |
+| | Strukturierte Daten (Schema.org) | an |
+| | Reifeprogramm öffentlich zeigen (nur wenn Reifeprogramme an) | an |
+
+- Speichern-Knopf, je Gruppe „Standard wiederherstellen“.
+- **Je Abschnitt** gibt es nur eine eigene Einstellung: die **Startkategorie** (Standard: alle). So zeigt eine Seite einen Ausschnitt des Buchs. Festgelegt wird sie im Seitenabschnitt.
+
 ## Kategorien und Schlagwörter
 
 - Baum mit einstellbarer Höchsttiefe (Standard 3).

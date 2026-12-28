@@ -11,8 +11,7 @@ Reifeschritte und die Schnittstelle zu reifpi übernommen, beides darf sich dabe
 |---|---|
 | WBCE-Version | nur 1.7+ (Versionssperre per `precheck.php`) |
 | Datenbank | MySQL/MariaDB **und** SQLite: nur Platzhalter-Abfragen, Schema über `importSql` + `{TABLE_ENGINE}`, Schema-Helfer des Cores, keine MySQL-Sonderbefehle |
-| Modulordner | neu: `reifebuch` (v1 = `mod_reifebuch` bleibt bis nach dem Import unberührt) |
-| Tabellenpräfix | `mod_reifebuch2_`, weil `mod_reifebuch_*` schon die Tabellen von v1 sind |
+| Modulordner | neu: `reifebuch2`, Tabellen `mod_reifebuch2_*`, Medien `media/reifebuch2/` (v1 = `mod_reifebuch` mit `media/reifebuch/` bleibt bis nach dem Import unberührt) |
 | Repo | dieses Repo, v1 bleibt im Verlauf erhalten |
 | Bücher | ein globales Rezeptbuch, Tabellen haben trotzdem `book_id` (Standard 1) |
 | IDs | jeder Eintrag hat zusätzlich eine `uuid` (für Export/Import) |
@@ -153,7 +152,7 @@ Beim Umrechnen wird sinnvoll gerundet, mit mindestens einer Nachkommastelle (Anz
 
 ### Bilder
 
-- Hauptbild, Galerie und Schrittbilder über **`MediaUploadArea`** aus dem Core. Bilder werden auf das einstellbare Höchstmaß verkleinert und kommen in einen eigenen Ordner `media/reifebuch/<Rezept>/`. Je Bild gibt es eine Bildunterschrift oder einen Alternativtext.
+- Hauptbild, Galerie und Schrittbilder über **`MediaUploadArea`** aus dem Core. Bilder werden auf das einstellbare Höchstmaß verkleinert und kommen in einen eigenen Ordner `media/reifebuch2/<Rezept>/`. Je Bild gibt es eine Bildunterschrift oder einen Alternativtext.
 - Das Format bleibt erhalten, eine Umwandlung (WebP/AVIF/JPG) ist als Einstellung zuschaltbar.
 - Bilder aus der Mediathek können nicht übernommen werden.
 - Fehlt das Hauptbild, wird das erste Galeriebild verwendet, sonst ein Standardbild.
@@ -186,7 +185,7 @@ Beim Umrechnen wird sinnvoll gerundet, mit mindestens einer Nachkommastelle (Anz
 - **Demo-Inhalte** werden in diesem Format mitgeliefert. Ein eigener Knopf „Demo-Inhalte importieren“ steigt direkt bei der Vorschau ein.
 - **Import aus v1:** Er liest die Tabellen von `mod_reifebuch` und nimmt denselben Importweg. Der Reiter dafür erscheint nur, solange diese Tabellen vorhanden sind.
   - v1-Daten werden nur gelesen. Jeder Eintrag merkt sich seine v1-ID, ein zweiter Lauf erkennt Übernommenes (überspringen oder überschreiben).
-  - Zuordnung: Kategorien mit Pfad; Rezepte als Veröffentlicht; `prep_time`/`cook_time` → Arbeits-/Wartezeit; `servings` → Grundmenge „X Portionen“; Zutaten und Schritte in je einer Gruppe (Schritte als reiner Text); Programme mit Verweis vom Rezept; Bilder nach `media/reifebuch/<Rezept>/`, auf Höchstmaß gebracht.
+  - Zuordnung: Kategorien mit Pfad; Rezepte als Veröffentlicht; `prep_time`/`cook_time` → Arbeits-/Wartezeit; `servings` → Grundmenge „X Portionen“; Zutaten und Schritte in je einer Gruppe (Schritte als reiner Text); Programme mit Verweis vom Rezept; Bilder nach `media/reifebuch2/<Rezept>/`, auf Höchstmaß gebracht.
   - Modus 0, 3 oder leer wird als Modus 1 übernommen und in der Vorschau als Warnung gelistet.
   - Programme mit genau gleichen Schritten werden zu einem zusammengefasst (Name des ersten).
   - Danach Hinweis, dass das alte Modul deinstalliert werden kann.
@@ -207,7 +206,7 @@ JSON-LD vom Schema.org-Typ `HowTo`, Content-Type `application/ld+json`. Klimawer
 
 ```json
 {
-  "@context": {"@vocab": "https://schema.org/", "rb": "<WB_URL>/modules/reifebuch/ns#"},
+  "@context": {"@vocab": "https://schema.org/", "rb": "<WB_URL>/modules/reifebuch2/ns#"},
   "@type": "HowTo",
   "identifier": "<Programm-UUID>",
   "name": "Weichkäse Standard",

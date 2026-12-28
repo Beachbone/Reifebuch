@@ -184,6 +184,11 @@ Beim Umrechnen wird sinnvoll gerundet, mit mindestens einer Nachkommastelle (Anz
   - Bilder werden mit `MediaEditor::fit()` auf das Höchstmaß gebracht.
 - **Demo-Inhalte** werden in diesem Format mitgeliefert. Ein eigener Knopf „Demo-Inhalte importieren“ steigt direkt bei der Vorschau ein.
 - **Import aus v1:** Er liest die Tabellen von `mod_reifebuch` und nimmt denselben Importweg. Der Reiter dafür erscheint nur, solange diese Tabellen vorhanden sind.
+  - v1-Daten werden nur gelesen. Jeder Eintrag merkt sich seine v1-ID, ein zweiter Lauf erkennt Übernommenes (überspringen oder überschreiben).
+  - Zuordnung: Kategorien mit Pfad; Rezepte als Veröffentlicht; `prep_time`/`cook_time` → Arbeits-/Wartezeit; `servings` → Grundmenge „X Portionen“; Zutaten und Schritte in je einer Gruppe (Schritte als reiner Text); Programme mit Verweis vom Rezept; Bilder nach `media/reifebuch/<Rezept>/`, auf Höchstmaß gebracht.
+  - Modus 0, 3 oder leer wird als Modus 1 übernommen und in der Vorschau als Warnung gelistet.
+  - Programme mit genau gleichen Schritten werden zu einem zusammengefasst (Name des ersten).
+  - Danach Hinweis, dass das alte Modul deinstalliert werden kann.
 
 ## Schnittstelle zu reifpi
 
@@ -195,6 +200,5 @@ reifpi (`app/api/import_recipe.py`) lädt Reifeprogramme über die Rezeptseite m
 
 ## Offen
 
-- Admin-Tool im Detail: Kategorien, Programme, Schlagwörter, Einstellungen
 - Schnittstelle zu reifpi
 - Datenmodell (Tabellen) aus den Entscheidungen oben

@@ -66,6 +66,9 @@
         <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:V1_FOUND')|e }}</p>
 {% endif %}
 
+{% elseif tab == 'categories' %}
+{% include 'tool_categories.twig' %}
+
 {% elseif tab == 'settings' %}
         <p>{{ L_('MOD_REIFEBUCH2:SETTINGS_READONLY')|e }}</p>
         <div style="overflow-x:auto">

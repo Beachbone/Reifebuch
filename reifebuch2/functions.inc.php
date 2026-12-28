@@ -22,6 +22,9 @@ if (!defined('RB2_DIR')) {
 
     Lang::loadLanguage(__DIR__);
 
+    require_once __DIR__ . '/classes/Rb2Slug.php';
+    require_once __DIR__ . '/classes/Rb2Categories.php';
+
     /** Full table name with placeholder, e.g. rb2_table('recipes'). */
     function rb2_table(string $name): string
     {
@@ -137,5 +140,23 @@ if (!defined('RB2_DIR')) {
         static $twig = null;
         $twig ??= getTwig(__DIR__ . '/twig/');
         return $twig->render($template, $vars);
+    }
+
+    /** Toast for the next page, then on to $url (save scripts). */
+    function rb2_leave(string $message, string $url, string $type = 'success'): never
+    {
+        (new Alerts())->sessionToast($message, $type);
+        header('Location: ' . $url);
+        exit;
+    }
+
+    /** JSON answer for script requests. */
+    function rb2_json(array $body, int $status = 200): never
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode($body, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
+        exit;
     }
 }

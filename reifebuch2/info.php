@@ -10,7 +10,7 @@
 $module_directory   = 'reifebuch2';
 $module_name        = 'ReifeBuch 2';
 $module_function    = 'page, tool';
-$module_version     = '2.0.0-dev.1';
+$module_version     = '2.0.0-dev.2';
 $module_platform    = '1.7.0';
 $module_author      = 'Jürgen Auerbach';
 $module_license     = 'GNU General Public License v2';
@@ -18,6 +18,13 @@ $module_description = 'Recipe book with categories, tags, ingredients, preparati
 
 /**
  * CHANGE LOG
+ *
+ * v2.0.0-dev.2 - 2026/12/28
+ *         * stage 2: categories in the admin tool — tree with search and
+ *           counts, form (name, short name with redirect history, parent,
+ *           image, description, visibility), order within a level by drag
+ *           or arrow keys, delete only when empty
+ *         * index.php in the sub folders sent visitors one level too short
  *
  * v2.0.0-dev.1 - 2026/12/28
  *         * stage 1: skeleton — tables, settings, empty page section and

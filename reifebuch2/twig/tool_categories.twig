@@ -1,0 +1,180 @@
+{#
+    reifebuch2/twig/tool_categories.twig — tab "Categories": tree left, form right.
+
+    cat_mode       'none' | 'new' | 'edit'
+    cat_tree       nested [ {id, name, recipes, total, visible, depth, children}, … ]
+    cat_selected   id of the open category (0 = none)
+    cat_max_depth, cat_total, cat_save_url, cat_base_url, cat_ftan (hidden input)
+    form (new/edit):
+      cat_id, cat_values {name, slug, slug_in, parent_id, description, visible, image, recipes}
+      cat_errors {field: text}, cat_choices [ {id, label, disabled} ], cat_path [ {id, name} ]
+      cat_image (HTML of the upload field), cat_can_child, cat_children, cat_blocker, cat_too_deep
+
+    The core's Twig does not escape: every value goes through |e.
+#}
+{% macro node(c, sel, base, ftan) %}
+    <li data-id="{{ c.id }}">
+        <div class="rb2-node{{ c.id == sel ? ' is-current' }}">
+            <button type="button" class="rb2-grip" draggable="true" aria-label="{{ L_('MOD_REIFEBUCH2:MOVE_LABEL')|format(c.name)|e }}" title="{{ L_('MOD_REIFEBUCH2:MOVE_HINT')|e }}"><i class="fa fa-arrows-v" aria-hidden="true"></i></button>
+            <a href="{{ base|e }}&amp;cat={{ c.id }}"{{ c.id == sel ? ' aria-current="page"' }}>
+                <i class="fa {{ c.children ? 'fa-folder-open' : 'fa-folder' }}" aria-hidden="true"></i>
+                <span class="rb2-name">{{ c.name|e }}</span>
+{% if not c.visible %}
+                <span class="cp-badge cp-badge--draft">{{ L_('MOD_REIFEBUCH2:HIDDEN')|e }}</span>
+{% endif %}
+            </a>
+            <span class="rb2-count" title="{{ L_('MOD_REIFEBUCH2:COUNT_HINT')|e }}">{{ c.total }}</span>
+        </div>
+{% if c.children %}
+        <ul data-parent="{{ c.id }}">
+{% for child in c.children %}
+            {{ _self.node(child, sel, base, ftan) }}
+{% endfor %}
+        </ul>
+{% endif %}
+    </li>
+{% endmacro %}
+
+<div class="rb2-explorer" id="rb2-categories" data-save-url="{{ cat_save_url|e }}"
+     data-msg-saved="{{ L_('MOD_REIFEBUCH2:ORDER_SAVED')|e }}" data-msg-error="{{ L_('MOD_REIFEBUCH2:ERR_ORDER_OUTDATED')|e }}"
+     data-msg-moved="{{ L_('MOD_REIFEBUCH2:MOVED')|e }}">
+    <form class="rb2-order-token" hidden>{{ cat_ftan }}</form>
+
+    <nav class="rb2-tree" aria-label="{{ L_('MOD_REIFEBUCH2:TREE')|e }}">
+        <div class="rb2-tree-head">
+            <label for="rb2-tree-search">{{ L_('MOD_REIFEBUCH2:TREE_SEARCH')|e }}</label>
+            <input type="search" id="rb2-tree-search" class="rb2-tree-search" autocomplete="off">
+            <a class="button rb2-btn" href="{{ cat_base_url|e }}&amp;new=0"><i class="fa fa-plus" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:NEW_TOP')|e }}</a>
+        </div>
+{% if cat_tree %}
+        <ul class="rb2-tree-root" data-parent="0">
+{% for c in cat_tree %}
+            {{ _self.node(c, cat_selected, cat_base_url, cat_ftan) }}
+{% endfor %}
+        </ul>
+        <p class="rb2-tree-empty" hidden>{{ L_('MOD_REIFEBUCH2:TREE_NO_MATCH')|e }}</p>
+        <p class="rb2-hint">{{ L_('MOD_REIFEBUCH2:SORT_HINT')|e }}</p>
+{% else %}
+        <p>{{ L_('MOD_REIFEBUCH2:NO_CATEGORIES')|e }}</p>
+{% endif %}
+        <p class="rb2-live" role="status" aria-live="polite"></p>
+    </nav>
+
+    <div class="rb2-content">
+{% if cat_mode == 'none' %}
+        <h2>{{ L_('MOD_REIFEBUCH2:TAB_CATEGORIES')|e }}</h2>
+        <p>{{ cat_total ? L_('MOD_REIFEBUCH2:PICK_CATEGORY')|e : L_('MOD_REIFEBUCH2:FIRST_CATEGORY')|e }}</p>
+        <p>{{ L_('MOD_REIFEBUCH2:MAX_DEPTH_IS')|format(cat_max_depth)|e }}</p>
+{% else %}
+        <nav class="rb2-path" aria-label="{{ L_('MOD_REIFEBUCH2:PATH')|e }}">
+            <a href="{{ cat_base_url|e }}">{{ L_('MOD_REIFEBUCH2:TAB_CATEGORIES')|e }}</a>
+{% for p in cat_path %}
+            <span aria-hidden="true">›</span>
+{% if cat_mode == 'edit' and loop.last %}
+            <span aria-current="page">{{ p.name|e }}</span>
+{% else %}
+            <a href="{{ cat_base_url|e }}&amp;cat={{ p.id }}">{{ p.name|e }}</a>
+{% endif %}
+{% endfor %}
+        </nav>
+
+        <div class="rb2-form-head">
+            <h2>{{ cat_mode == 'edit' ? cat_values.name|e : L_('MOD_REIFEBUCH2:NEW_CATEGORY')|e }}</h2>
+{% if cat_can_child %}
+            <a class="button rb2-btn" href="{{ cat_base_url|e }}&amp;new={{ cat_id }}"><i class="fa fa-plus" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:NEW_CHILD')|e }}</a>
+{% endif %}
+        </div>
+{% if cat_mode == 'edit' %}
+        <p class="rb2-meta">{{ L_('MOD_REIFEBUCH2:CAT_META')|format(cat_values.recipes, cat_children)|e }}</p>
+{% endif %}
+
+{% if cat_too_deep %}
+        <p class="alert alert-warning">{{ L_('MOD_REIFEBUCH2:ERR_TOO_DEEP')|e }}</p>
+{% else %}
+{% if cat_errors %}
+        <div class="alert alert-danger" role="alert" tabindex="-1" id="rb2-cat-errors">
+            <p>{{ L_('MOD_REIFEBUCH2:ERR_FORM')|e }}</p>
+            <ul>
+{% for field, msg in cat_errors %}
+                <li><a href="#rb2-cat-{{ field|e }}">{{ msg|e }}</a></li>
+{% endfor %}
+            </ul>
+        </div>
+{% endif %}
+        <form method="post" action="{{ cat_save_url|e }}" class="rb2-form" novalidate>
+            {{ cat_ftan }}
+            <input type="hidden" name="do" value="save">
+            <input type="hidden" name="id" value="{{ cat_id }}">
+
+            <div class="rb2-field">
+                <label for="rb2-cat-name">{{ L_('MOD_REIFEBUCH2:NAME')|e }} <span class="rb2-req" aria-hidden="true">*</span></label>
+                <input type="text" id="rb2-cat-name" name="name" value="{{ cat_values.name|e }}" maxlength="200" required
+                       {{ cat_errors.name is defined ? 'aria-invalid="true" aria-describedby="rb2-cat-name-err"' }}>
+{% if cat_errors.name is defined %}
+                <p class="rb2-err" id="rb2-cat-name-err">{{ cat_errors.name|e }}</p>
+{% endif %}
+            </div>
+
+            <div class="rb2-field">
+                <label for="rb2-cat-slug">{{ L_('MOD_REIFEBUCH2:SLUG')|e }}</label>
+                <input type="text" id="rb2-cat-slug" name="slug" value="{{ cat_values.slug_in|e }}" maxlength="190" spellcheck="false"
+                       aria-describedby="rb2-cat-slug-hint{{ cat_errors.slug is defined ? ' rb2-cat-slug-err' }}"{{ cat_errors.slug is defined ? ' aria-invalid="true"' }}>
+                <p class="rb2-hint" id="rb2-cat-slug-hint">{{ L_('MOD_REIFEBUCH2:SLUG_HINT')|e }}</p>
+{% if cat_errors.slug is defined %}
+                <p class="rb2-err" id="rb2-cat-slug-err">{{ cat_errors.slug|e }}</p>
+{% endif %}
+            </div>
+
+            <div class="rb2-field">
+                <label for="rb2-cat-parent_id">{{ L_('MOD_REIFEBUCH2:PARENT')|e }}</label>
+                <select id="rb2-cat-parent_id" name="parent_id" aria-describedby="rb2-cat-parent-hint{{ cat_errors.parent_id is defined ? ' rb2-cat-parent-err' }}"{{ cat_errors.parent_id is defined ? ' aria-invalid="true"' }}>
+{% for o in cat_choices %}
+                    <option value="{{ o.id }}"{{ o.id == cat_values.parent_id ? ' selected' }}{{ o.disabled and o.id != cat_values.parent_id ? ' disabled' }}>{{ o.label|e }}</option>
+{% endfor %}
+                </select>
+                <p class="rb2-hint" id="rb2-cat-parent-hint">{{ L_('MOD_REIFEBUCH2:PARENT_HINT')|format(cat_max_depth)|e }}</p>
+{% if cat_errors.parent_id is defined %}
+                <p class="rb2-err" id="rb2-cat-parent-err">{{ cat_errors.parent_id|e }}</p>
+{% endif %}
+            </div>
+
+            <div class="rb2-field">
+                {{ cat_image }}
+            </div>
+
+            <div class="rb2-field">
+                <label for="rb2-cat-description">{{ L_('MOD_REIFEBUCH2:DESCRIPTION')|e }}</label>
+                <textarea id="rb2-cat-description" name="description" rows="4" maxlength="2000"
+                          aria-describedby="rb2-cat-desc-hint{{ cat_errors.description is defined ? ' rb2-cat-desc-err' }}"{{ cat_errors.description is defined ? ' aria-invalid="true"' }}>{{ cat_values.description|e }}</textarea>
+                <p class="rb2-hint" id="rb2-cat-desc-hint">{{ L_('MOD_REIFEBUCH2:DESCRIPTION_HINT')|e }}</p>
+{% if cat_errors.description is defined %}
+                <p class="rb2-err" id="rb2-cat-desc-err">{{ cat_errors.description|e }}</p>
+{% endif %}
+            </div>
+
+            <div class="rb2-field rb2-check">
+                <input type="checkbox" id="rb2-cat-visible" name="visible" value="1"{{ cat_values.visible ? ' checked' }}>
+                <label for="rb2-cat-visible">{{ L_('MOD_REIFEBUCH2:VISIBLE')|e }}</label>
+            </div>
+
+            <div class="rb2-actions">
+                <button type="submit" class="button rb2-btn rb2-btn-primary"><i class="fa fa-check" aria-hidden="true"></i> {{ L_('TEXT:SAVE')|e }}</button>
+                <a class="button rb2-btn" href="{{ cat_base_url|e }}{{ cat_mode == 'edit' ? '&amp;cat=' ~ cat_id }}">{{ L_('TEXT:CANCEL')|e }}</a>
+            </div>
+        </form>
+
+{% if cat_mode == 'edit' %}
+        <form method="post" action="{{ cat_save_url|e }}" class="rb2-delete" data-confirm="{{ L_('MOD_REIFEBUCH2:CONFIRM_DELETE')|format(cat_values.name)|e }}">
+            {{ cat_ftan }}
+            <input type="hidden" name="do" value="delete">
+            <input type="hidden" name="id" value="{{ cat_id }}">
+            <button type="submit" class="button rb2-btn rb2-btn-danger"{{ cat_blocker ? ' disabled aria-describedby="rb2-cat-blocker"' }}><i class="fa fa-trash" aria-hidden="true"></i> {{ L_('TEXT:DELETE')|e }}</button>
+{% if cat_blocker %}
+            <p class="rb2-hint" id="rb2-cat-blocker">{{ cat_blocker|e }}</p>
+{% endif %}
+        </form>
+{% endif %}
+{% endif %}
+{% endif %}
+    </div>
+</div>

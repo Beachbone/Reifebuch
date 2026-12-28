@@ -1,4 +1,4 @@
 <?php
 // no directory listing
-header('Location: ../../index.php');
+header('Location: ../../../index.php');
 exit;

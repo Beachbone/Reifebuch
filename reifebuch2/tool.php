@@ -14,6 +14,8 @@ defined('WB_PATH') or exit('Cannot access this file directly');
 
 require_once __DIR__ . '/functions.inc.php';
 
+I::insertCssFile(WB_URL . '/modules/' . RB2_DIR . '/backend.css', 'head_late', [], 'rb2-backend-css');
+
 if (!$admin->isAdmin()) {
     echo '<div class="alert alert-danger">' . htmlspecialchars(L_('MOD_REIFEBUCH2:ADMINS_ONLY')) . '</div>';
     return;
@@ -77,6 +79,12 @@ if ($tab === 'overview') {
         $s['edit_url'] = ADMIN_URL . '/pages/modify.php?page_id=' . (int) $s['page_id'] . '#' . SEC_ANCHOR . (int) $s['section_id'];
     }
     unset($s);
+}
+
+if ($tab === 'categories') {
+    require_once __DIR__ . '/admin/tab_categories.php';
+    $vars += rb2_tool_categories($database, $admin);
+    I::insertJsFile(WB_URL . '/modules/' . RB2_DIR . '/js/categories.js', 'body_late', [], 'rb2-categories-js');
 }
 
 if ($tab === 'settings') {

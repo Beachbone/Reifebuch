@@ -274,7 +274,7 @@ Alle Tabellen mit Präfix `mod_reifebuch2_`. Zeitstempel als INT (Unix-Zeit). Fr
 Code im Ordner `reifebuch2/` auf dem Zweig `v2`, ZIP mit `tools/build.sh` (landet in `dist/`). Jede Stufe ergibt ein installierbares ZIP.
 
 1. Grundgerüst: info, precheck (WBCE ≥ 1.7.0, PHP ≥ 8.1), install/upgrade/uninstall, Tabellen, Einstellungen, Sprachen DE/EN, leerer Seitenabschnitt, Admin-Tool mit Reitern ✔ (2.0.0-dev.1)
-2. Kategorien im Admin-Tool
+2. Kategorien im Admin-Tool: Baum mit Suche, Reihenfolge per Ziehen oder Pfeiltasten am Griff, Formular mit Kurzname (alte Adressen gemerkt), Ebene, Bild, Beschreibung, Sichtbarkeit; Löschen nur wenn leer ✔ (2.0.0-dev.2)
 3. Rezept im Seitenabschnitt: Explorer, Formular, Bilder, Schlagwörter
 4. Reifeprogramme: Rezept-Reiter, Admin-Reiter, Ausgabe `format=reifpi`, danach reifpi anpassen
 5. Frontend

@@ -26,6 +26,14 @@ Reifeschritte und die Schnittstelle zu reifpi übernommen, beides darf sich dabe
   - Redakteure dürfen **Reifeprogramme** anlegen und klonen. Ein Programm, das nur dieses Rezept nutzt, dürfen sie direkt ändern. Wird es auch von anderen Rezepten genutzt, ist es für sie schreibgeschützt („Klonen und bearbeiten“). Admins dürfen ein gemeinsames Programm für alle ändern, mit Warnung.
 - **Admin-Tool** (nur Admins): Einstellungen, Kategorien, Übersicht der Reifeprogramme (Umbenennen, Löschen, Aufräumen), Schlagwörter, Export/Import, Import aus v1.
 
+## Admin-Tool
+
+- Reiter oben: **Übersicht | Kategorien | Reifeprogramme | Schlagwörter | Export/Import | Einstellungen**, dazu **Import aus v1**, solange die Tabellen von `mod_reifebuch` vorhanden sind.
+- **Übersicht** ist die Startseite:
+  - Kennzahlen (Rezepte/Entwürfe, Kategorien, Programme, Schlagwörter, jeweils mit Unbenutztem), verlinkt auf den passenden Reiter.
+  - Seiten mit ReifeBuch: Seite, Pfad, Abschnitt, Sichtbarkeit, Links „Seite bearbeiten“ und „Ansehen“.
+  - Hinweise, z. B. Rezepte ohne Kategorie, unbenutzte Programme, gefundene v1-Tabellen, Demo-Daten bei leerem Buch.
+
 ## Kategorien und Schlagwörter
 
 - Baum mit einstellbarer Höchsttiefe (Standard 3).
@@ -135,10 +143,10 @@ reifpi (`app/api/import_recipe.py`) lädt Reifeprogramme über die Rezeptseite m
 
 ## Weitere Wünsche
 
-- Im Admin-Tool eine Liste der Seiten, auf denen ein ReifeBuch-Abschnitt steht, mit Direktlink.
+- ~~Im Admin-Tool eine Liste der Seiten mit ReifeBuch-Abschnitt~~ → Übersicht im Admin-Tool.
 
 ## Offen
 
-- Admin-Tool im Detail (Einstellungen, Kategorien, Programme, Schlagwörter)
+- Admin-Tool im Detail: Kategorien, Programme, Schlagwörter, Einstellungen
 - Schnittstelle zu reifpi
 - Datenmodell (Tabellen) aus den Entscheidungen oben

@@ -5,8 +5,8 @@
     as leaves on demand), right depending on `mode`:
       list   path, filter, table of recipes, pages
       show   one recipe, read only (with switch to edit)
-      edit   the form (follows in the next step)
-      new    a new recipe in the chosen category (form follows)
+      edit   the form (recipe_form.twig)
+      new    the form for a new recipe in the chosen category
 
     Variables: see admin/section_explorer.php. The core's Twig does not escape:
     every value goes through |e.
@@ -241,8 +241,9 @@
         </dl>
         <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:SHOW_NEXT')|e }}</p>
 {% else %}
-        <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:FORM_NEXT')|e }}</p>
+{% include 'recipe_form.twig' %}
 {% endif %}
+{% if mode == 'show' %}
         <div class="rb2-actions">
             <a class="button rb2-btn" href="{{ url_back|e }}"><i class="fa fa-arrow-left" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:BACK_TO_LIST')|e }}</a>
 {% if recipe.view_url %}
@@ -254,15 +255,13 @@
 {% if recipe.status != 'published' and recipe.view_url %}
         <p class="rb2-hint">{{ L_('MOD_REIFEBUCH2:VIEW_DRAFT_HINT')|e }}</p>
 {% endif %}
+{% endif %}
 
 {% elseif mode == 'new' %}
         <div class="rb2-form-head">
             <h2>{{ L_('MOD_REIFEBUCH2:NEW_RECIPE')|e }}</h2>
         </div>
-        <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:FORM_NEXT')|e }}</p>
-        <div class="rb2-actions">
-            <a class="button rb2-btn" href="{{ url_back|e }}"><i class="fa fa-arrow-left" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:BACK_TO_LIST')|e }}</a>
-        </div>
+{% include 'recipe_form.twig' %}
 {% endif %}
         <p class="rb2-live" aria-live="polite"></p>
     </div>

@@ -10,7 +10,7 @@
 $module_directory   = 'reifebuch2';
 $module_name        = 'ReifeBuch 2';
 $module_function    = 'page, tool';
-$module_version     = '2.0.0-dev.3';
+$module_version     = '2.0.0-dev.4';
 $module_platform    = '1.7.0';
 $module_author      = 'Jürgen Auerbach';
 $module_license     = 'GNU General Public License v2';
@@ -18,6 +18,14 @@ $module_description = 'Recipe book with categories, tags, ingredients, preparati
 
 /**
  * CHANGE LOG
+ *
+ * v2.0.0-dev.4 - 2026/12/28
+ *         * stage 3b, part 1: recipe form with tabs; tab "basics" — title,
+ *           short name with history, status, categories with main category,
+ *           tags (new ones created), teaser with counter, description in the
+ *           chosen editor, times (total calculated), base quantity, source,
+ *           internal notes; errors marked on the tabs; warning when someone
+ *           else saved the recipe meanwhile
  *
  * v2.0.0-dev.3 - 2026/12/28
  *         * stage 3a: explorer in the page section — tree with all recipes,

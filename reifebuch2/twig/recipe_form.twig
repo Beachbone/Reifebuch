@@ -1,0 +1,216 @@
+{#
+    reifebuch2/twig/recipe_form.twig — the recipe form (included by modify.twig)
+
+    form          values (see Rb2RecipeForm::values())
+    form_errors   field => text; tab_errors tab => true; first_tab
+    cat_choices   [ {id, name, depth, path} ] in tree order
+    tag_names, units, time_units, ripe_hours, ripe_text, total_text, tab_of, editor (HTML),
+    form_url, teaser_max, is_new, url_cancel
+
+    Without script all tabs are shown one below the other; explorer.js makes
+    them tabs and opens the first one with an error.
+    The core's Twig does not escape: every value goes through |e.
+#}
+{% set fid = 'rb2f-' ~ section_id ~ '-' %}
+{% set targets = {title: 'title', slug: 'slug', teaser: 'teaser', source_label: 'source_label', source_url: 'source_url',
+                  cats: 'cat-search', tags: 'tags', work: 'work_qty', wait: 'wait_qty', base_qty: 'base_qty', base_unit: 'base_unit'} %}
+{% macro err(field, errors, fid) %}{% if errors[field] is defined %}
+                <p class="rb2-err" id="{{ fid }}{{ field }}-err">{{ errors[field]|e }}</p>
+{% endif %}{% endmacro %}
+{% macro inv(field, errors, fid, hint) %}{% if errors[field] is defined %} aria-invalid="true" aria-describedby="{{ fid }}{{ field }}-err{{ hint ? ' ' ~ hint }}"{% elseif hint %} aria-describedby="{{ hint }}"{% endif %}{% endmacro %}
+{% import _self as f %}
+
+<form class="rb2-recipe-form" action="{{ form_url|e }}" method="post" novalidate
+      data-rb2-recipe-form data-first-tab="{{ first_tab|e }}"
+      data-counter-left="{{ L_('MESSAGE:SETTINGS_COUNTER_LEFT')|e }}" data-counter-over="{{ L_('MESSAGE:SETTINGS_COUNTER_OVER')|e }}"
+      data-dur-d="{{ L_('MOD_REIFEBUCH2:DUR_D')|e }}" data-dur-h="{{ L_('MOD_REIFEBUCH2:DUR_H')|e }}" data-dur-m="{{ L_('MOD_REIFEBUCH2:DUR_M')|e }}"
+      data-ripe-hours="{{ ripe_hours }}" data-tag-remove="{{ L_('MOD_REIFEBUCH2:TAG_REMOVE')|e }}">
+    {{ ftan }}
+    <input type="hidden" name="page_id" value="{{ page_id }}">
+    <input type="hidden" name="section_id" value="{{ section_id }}">
+    <input type="hidden" name="rb2_cat" value="{{ state.cat }}">
+    <input type="hidden" name="rb2_sub" value="{{ state.sub }}">
+    <input type="hidden" name="rb2_status" value="{{ state.status|e }}">
+    <input type="hidden" name="rb2_sort" value="{{ state.sort|e }}">
+    <input type="hidden" name="rb2_p" value="{{ state.p }}">
+    <input type="hidden" name="id" value="{{ form.id }}">
+    <input type="hidden" name="stamp" value="{{ form.stamp }}">
+
+{% if form_errors %}
+    <div class="rb2-errors alert alert-danger" id="{{ fid }}errors" role="alert" tabindex="-1">
+        <p><strong>{{ L_('MOD_REIFEBUCH2:ERR_FORM')|e }}</strong></p>
+        <ul>
+{% for field, text in form_errors %}
+            <li>{% if targets[field] is defined %}<a href="#{{ fid }}{{ targets[field] }}" data-tab="{{ tab_of[field] ?? 'basics' }}">{{ text|e }}</a>{% else %}{{ text|e }}{% endif %}</li>
+{% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+    <div class="rb2-tabs" role="tablist" aria-label="{{ L_('MOD_REIFEBUCH2:RECIPE_PARTS')|e }}" hidden>
+{% for t in ['basics', 'ingredients', 'steps', 'program'] %}
+        <button type="button" role="tab" id="{{ fid }}tab-{{ t }}" aria-controls="{{ fid }}panel-{{ t }}" aria-selected="false" tabindex="-1" data-tab="{{ t }}"{{ tab_errors[t] is defined ? ' class="has-error"' }}>
+            {{ L_('MOD_REIFEBUCH2:TAB_' ~ t|upper)|e }}{% if tab_errors[t] is defined %} <i class="fa fa-exclamation-circle" aria-hidden="true"></i><span class="sr-only"> {{ L_('MOD_REIFEBUCH2:TAB_HAS_ERRORS')|e }}</span>{% endif %}
+        </button>
+{% endfor %}
+    </div>
+
+    {# ── basics ─────────────────────────────────────────────────────────── #}
+    <section class="rb2-panel" role="tabpanel" id="{{ fid }}panel-basics" aria-labelledby="{{ fid }}tab-basics" data-panel="basics">
+        <h3 class="rb2-panel-title">{{ L_('MOD_REIFEBUCH2:TAB_BASICS')|e }}</h3>
+
+        <div class="rb2-field">
+            <label for="{{ fid }}title">{{ L_('MOD_REIFEBUCH2:TITLE')|e }} <span class="rb2-req" aria-hidden="true">*</span></label>
+            <input type="text" id="{{ fid }}title" name="title" value="{{ form.title|e }}" maxlength="200" required autocomplete="off"{{ f.inv('title', form_errors, fid, '') }}>
+            {{ f.err('title', form_errors, fid) }}
+        </div>
+
+        <div class="rb2-row">
+            <div class="rb2-field rb2-grow">
+                <label for="{{ fid }}slug">{{ L_('MOD_REIFEBUCH2:SLUG')|e }}</label>
+                <input type="text" id="{{ fid }}slug" name="slug" value="{{ form.slug|e }}" maxlength="190" autocomplete="off" class="cp-mono"{{ f.inv('slug', form_errors, fid, fid ~ 'slug-hint') }}>
+                <p class="rb2-hint" id="{{ fid }}slug-hint">{{ L_('MOD_REIFEBUCH2:SLUG_HINT')|e }}</p>
+                {{ f.err('slug', form_errors, fid) }}
+            </div>
+            <div class="rb2-field">
+                <label for="{{ fid }}status">{{ L_('MOD_REIFEBUCH2:STATUS')|e }}</label>
+                <select id="{{ fid }}status" name="status">
+{% for s in ['draft', 'published'] %}
+                    <option value="{{ s }}"{{ form.status == s ? ' selected' }}>{{ L_('MOD_REIFEBUCH2:STATUS_' ~ s)|e }}</option>
+{% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <fieldset class="rb2-field rb2-cats" id="{{ fid }}cats"{{ form_errors.cats is defined ? ' aria-invalid="true"' }} aria-describedby="{{ fid }}cats-hint{{ form_errors.cats is defined ? ' ' ~ fid ~ 'cats-err' }}">
+            <legend>{{ L_('MOD_REIFEBUCH2:CATEGORIES')|e }} <span class="rb2-req" aria-hidden="true">*</span></legend>
+            <p class="rb2-hint" id="{{ fid }}cats-hint">{{ L_('MOD_REIFEBUCH2:CATS_HINT')|e }}</p>
+{% if cat_choices %}
+            <input type="search" id="{{ fid }}cat-search" class="rb2-cat-search" placeholder="{{ L_('MOD_REIFEBUCH2:CAT_SEARCH')|e }}" aria-label="{{ L_('MOD_REIFEBUCH2:CAT_SEARCH')|e }}" autocomplete="off">
+            <ul class="rb2-cat-list">
+{% for c in cat_choices %}
+{% set on = c.id in form.cats %}
+                <li style="--depth: {{ c.depth }}" data-path="{{ c.path|lower|e }}">
+                    <label class="rb2-cat-check"><input type="checkbox" name="cats[]" value="{{ c.id }}"{{ on ? ' checked' }}> {{ c.name|e }}</label>
+                    <label class="rb2-cat-main" title="{{ L_('MOD_REIFEBUCH2:MAIN_CATEGORY')|e }}"><input type="radio" name="main_cat" value="{{ c.id }}"{{ c.id == form.main_cat and on ? ' checked' }}{{ on ? '' : ' disabled' }} aria-label="{{ L_('MOD_REIFEBUCH2:MAIN_FOR')|format(c.path)|e }}"> <span aria-hidden="true">{{ L_('MOD_REIFEBUCH2:MAIN_SHORT')|e }}</span></label>
+                </li>
+{% endfor %}
+            </ul>
+{% else %}
+            <p class="rb2-err">{{ L_('MOD_REIFEBUCH2:NO_CATEGORIES_YET')|e }}</p>
+{% endif %}
+            {{ f.err('cats', form_errors, fid) }}
+        </fieldset>
+
+        <div class="rb2-field">
+            <label for="{{ fid }}tags">{{ L_('MOD_REIFEBUCH2:TAGS')|e }}</label>
+            <input type="text" id="{{ fid }}tags" name="tags" value="{{ form.tags|e }}" autocomplete="off" data-rb2-tags data-suggest="{{ tag_names|json_encode|e }}"{{ f.inv('tags', form_errors, fid, fid ~ 'tags-hint') }}>
+            <p class="rb2-hint" id="{{ fid }}tags-hint">{{ L_('MOD_REIFEBUCH2:TAGS_HINT')|e }}</p>
+            {{ f.err('tags', form_errors, fid) }}
+        </div>
+
+        <div class="rb2-field">
+            <label for="{{ fid }}teaser">{{ L_('MOD_REIFEBUCH2:TEASER')|e }}</label>
+            <div class="cp-counted">
+                <textarea id="{{ fid }}teaser" name="teaser" rows="3" maxlength="{{ teaser_max }}"{{ f.inv('teaser', form_errors, fid, fid ~ 'teaser-hint ' ~ fid ~ 'teaser_counter') }}>{{ form.teaser|e }}</textarea>
+                <div class="cp-counter" id="{{ fid }}teaser_counter" data-for="{{ fid }}teaser" data-min="0" data-optimum="{{ teaser_max }}" data-remaining="1"></div>
+            </div>
+            <p class="rb2-hint" id="{{ fid }}teaser-hint">{{ L_('MOD_REIFEBUCH2:TEASER_HINT')|e }}</p>
+            {{ f.err('teaser', form_errors, fid) }}
+        </div>
+
+        <div class="rb2-field">
+            <label for="rb2_description_{{ section_id }}">{{ L_('MOD_REIFEBUCH2:DESCRIPTION')|e }}</label>
+            {{ editor }}
+        </div>
+
+        <fieldset class="rb2-field rb2-times">
+            <legend>{{ L_('MOD_REIFEBUCH2:TIMES')|e }}</legend>
+            <div class="rb2-row">
+{% for t in ['work', 'wait'] %}
+                <div class="rb2-field">
+                    <label for="{{ fid }}{{ t }}_qty">{{ L_('MOD_REIFEBUCH2:' ~ t|upper ~ '_TIME')|e }}</label>
+                    <div class="rb2-qty">
+                        <input type="text" inputmode="decimal" id="{{ fid }}{{ t }}_qty" name="{{ t }}_qty" value="{{ form[t ~ '_qty']|e }}" size="6" data-rb2-time="{{ t }}"{{ f.inv(t, form_errors, fid, '') }}>
+                        <select name="{{ t }}_unit" aria-label="{{ L_('MOD_REIFEBUCH2:UNIT_OF')|format(L_('MOD_REIFEBUCH2:' ~ t|upper ~ '_TIME'))|e }}" data-rb2-time-unit="{{ t }}">
+{% for u in time_units %}
+                            <option value="{{ u }}"{{ form[t ~ '_unit'] == u ? ' selected' }}>{{ L_('MOD_REIFEBUCH2:UNIT_' ~ u)|e }}</option>
+{% endfor %}
+                        </select>
+                    </div>
+                    {{ f.err(t, form_errors, fid) }}
+                </div>
+{% endfor %}
+                <div class="rb2-field">
+                    <span class="rb2-label">{{ L_('MOD_REIFEBUCH2:RIPE_TIME')|e }}</span>
+                    <span class="rb2-computed">{{ ripe_hours ? ripe_text|e : L_('MOD_REIFEBUCH2:NO_PROGRAM')|e }}</span>
+                </div>
+                <div class="rb2-field">
+                    <span class="rb2-label">{{ L_('MOD_REIFEBUCH2:TOTAL_TIME')|e }}</span>
+                    <output class="rb2-computed" data-rb2-total>{{ total_text|e }}</output>
+                </div>
+            </div>
+            <p class="rb2-hint">{{ L_('MOD_REIFEBUCH2:TIMES_HINT')|e }}</p>
+        </fieldset>
+
+        <fieldset class="rb2-field">
+            <legend>{{ L_('MOD_REIFEBUCH2:BASE_QTY')|e }}</legend>
+            <div class="rb2-row">
+                <div class="rb2-field">
+                    <label for="{{ fid }}base_qty">{{ L_('MOD_REIFEBUCH2:QTY')|e }}</label>
+                    <input type="text" inputmode="decimal" id="{{ fid }}base_qty" name="base_qty" value="{{ form.base_qty|e }}" size="8"{{ f.inv('base_qty', form_errors, fid, fid ~ 'base-hint') }}>
+                    {{ f.err('base_qty', form_errors, fid) }}
+                </div>
+                <div class="rb2-field">
+                    <label for="{{ fid }}base_unit">{{ L_('MOD_REIFEBUCH2:UNIT')|e }}</label>
+                    <input type="text" id="{{ fid }}base_unit" name="base_unit" value="{{ form.base_unit|e }}" maxlength="50" size="10" list="{{ fid }}units"{{ f.inv('base_unit', form_errors, fid, fid ~ 'base-hint') }}>
+                    <datalist id="{{ fid }}units">
+{% for u in units %}
+                        <option value="{{ u|e }}">
+{% endfor %}
+                    </datalist>
+                    {{ f.err('base_unit', form_errors, fid) }}
+                </div>
+                <div class="rb2-field rb2-check rb2-end">
+                    <input type="checkbox" id="{{ fid }}scalable" name="scalable" value="1"{{ form.scalable ? ' checked' }}>
+                    <label for="{{ fid }}scalable">{{ L_('MOD_REIFEBUCH2:SCALABLE')|e }}</label>
+                </div>
+            </div>
+            <p class="rb2-hint" id="{{ fid }}base-hint">{{ L_('MOD_REIFEBUCH2:BASE_QTY_HINT')|e }}</p>
+        </fieldset>
+
+        <fieldset class="rb2-field">
+            <legend>{{ L_('MOD_REIFEBUCH2:SOURCE')|e }}</legend>
+            <div class="rb2-row">
+                <div class="rb2-field rb2-grow">
+                    <label for="{{ fid }}source_label">{{ L_('MOD_REIFEBUCH2:SOURCE_LABEL')|e }}</label>
+                    <input type="text" id="{{ fid }}source_label" name="source_label" value="{{ form.source_label|e }}" maxlength="255"{{ f.inv('source_label', form_errors, fid, '') }}>
+                    {{ f.err('source_label', form_errors, fid) }}
+                </div>
+                <div class="rb2-field rb2-grow">
+                    <label for="{{ fid }}source_url">{{ L_('MOD_REIFEBUCH2:SOURCE_URL')|e }}</label>
+                    <input type="url" id="{{ fid }}source_url" name="source_url" value="{{ form.source_url|e }}" maxlength="500" placeholder="https://"{{ f.inv('source_url', form_errors, fid, '') }}>
+                    {{ f.err('source_url', form_errors, fid) }}
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="rb2-field">
+            <label for="{{ fid }}notes">{{ L_('MOD_REIFEBUCH2:NOTES')|e }}</label>
+            <textarea id="{{ fid }}notes" name="notes_internal" rows="3" aria-describedby="{{ fid }}notes-hint">{{ form.notes_internal|e }}</textarea>
+            <p class="rb2-hint" id="{{ fid }}notes-hint">{{ L_('MOD_REIFEBUCH2:NOTES_HINT')|e }}</p>
+        </div>
+    </section>
+
+{% for t in ['ingredients', 'steps', 'program'] %}
+    <section class="rb2-panel" role="tabpanel" id="{{ fid }}panel-{{ t }}" aria-labelledby="{{ fid }}tab-{{ t }}" data-panel="{{ t }}">
+        <h3 class="rb2-panel-title">{{ L_('MOD_REIFEBUCH2:TAB_' ~ t|upper)|e }}</h3>
+        <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:TAB_NEXT')|e }}</p>
+    </section>
+{% endfor %}
+
+    <div class="rb2-actions rb2-form-actions">
+        <button type="submit" name="save" value="1" class="button rb2-btn"><i class="fa fa-check" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:SAVE')|e }}</button>
+        <a class="button rb2-btn" href="{{ url_cancel|e }}">{{ L_('MOD_REIFEBUCH2:CANCEL')|e }}</a>
+    </div>
+</form>

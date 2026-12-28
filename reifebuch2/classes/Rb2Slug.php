@@ -20,6 +20,7 @@ final class Rb2Slug
     private const TABLES = [
         'recipe'   => 'recipes',
         'category' => 'categories',
+        'tag'      => 'tags',
     ];
 
     /**

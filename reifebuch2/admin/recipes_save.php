@@ -3,6 +3,7 @@
  * ReifeBuch 2 — actions from the explorer of the page section
  *
  * POST with the form token, page_id and section_id, and one of:
+ *   save=1                  the recipe form (id = 0 for a new recipe)
  *   duplicate=<recipe id>   copy as a draft, then open the copy
  *   delete=<recipe id>      delete with everything that belongs to it
  * plus the state of the list (rb2_cat, rb2_sub, rb2_status, rb2_sort, rb2_p)
@@ -43,6 +44,10 @@ if (!$admin->checkFTAN()) {
     rb2_leave(L_('MESSAGE:GENERIC_SECURITY_ACCESS'), $back, 'error');
 }
 
+if (isset($_POST['save'])) {
+    rb2_save_recipe_form($database, $admin, $page_id, $section_id, $state);
+}
+
 $do = isset($_POST['duplicate']) ? 'duplicate' : (isset($_POST['delete']) ? 'delete' : '');
 $id = (int) ($_POST[$do] ?? 0);
 $recipe = $id > 0 ? Rb2Recipes::get($database, $id) : null;
@@ -63,4 +68,39 @@ try {
     rb2_leave(sprintf(L_('MOD_REIFEBUCH2:RECIPE_DELETED'), htmlspecialchars($recipe['title'])), $back);
 } catch (Throwable $e) {
     rb2_leave(L_('TEXT:ERROR') . ': ' . htmlspecialchars($e->getMessage()), $back, 'error');
+}
+
+/**
+ * The recipe form: check, then save and stay in the form; with errors back
+ * into the form, with everything typed (through the session).
+ */
+function rb2_save_recipe_form(Database $db, Admin $admin, int $pageId, int $sectionId, array $state): never
+{
+    $form    = Rb2RecipeForm::read($_POST);
+    $current = null;
+    if ($form['id'] > 0) {
+        $current = Rb2Recipes::get($db, $form['id']);
+        if ($current === null) {
+            rb2_leave(L_('MOD_REIFEBUCH2:ERR_RECIPE_MISSING'), rb2_explorer_url($pageId, $sectionId, $state), 'error');
+        }
+    }
+    $formUrl = $current
+        ? rb2_explorer_url($pageId, $sectionId, $state, ['recipe' => $form['id'], 'view' => 'edit'])
+        : rb2_explorer_url($pageId, $sectionId, $state, ['new' => max(0, $state['cat'])]);
+
+    [$data, $errors] = Rb2RecipeForm::validate($db, $form, $current, Rb2Categories::all($db));
+    if ($errors) {
+        $_SESSION['rb2_recipe_form'] = ['section' => $sectionId, 'id' => $form['id'], 'values' => $form, 'errors' => $errors];
+        rb2_leave(L_('MOD_REIFEBUCH2:ERR_FORM'), $formUrl, 'error');
+    }
+    try {
+        $id = Rb2RecipeForm::save($db, $data, $current, (int) $admin->get_user_id());
+    } catch (Throwable $e) {
+        $_SESSION['rb2_recipe_form'] = ['section' => $sectionId, 'id' => $form['id'], 'values' => $form, 'errors' => []];
+        rb2_leave(L_('TEXT:ERROR') . ': ' . htmlspecialchars($e->getMessage()), $formUrl, 'error');
+    }
+    rb2_leave(
+        sprintf(L_('MOD_REIFEBUCH2:RECIPE_SAVED'), htmlspecialchars($data['title'])),
+        rb2_explorer_url($pageId, $sectionId, $state, ['recipe' => $id, 'view' => 'edit'])
+    );
 }

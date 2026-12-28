@@ -9,7 +9,7 @@
  *   rb2_sort    title | updated
  *   rb2_p       page of the list
  *   rb2_recipe  an open recipe, rb2_view show | edit
- *   rb2_new     a new recipe in this category (the form follows in the next step)
+ *   rb2_new     a new recipe in this category
  *
  * @package   reifebuch2
  * @copyright 2026 Jürgen Auerbach
@@ -140,6 +140,10 @@ function rb2_section_explorer(Database $db, Admin $admin, int $pageId, int $sect
         $vars['url_show'] = $urlOf(['recipe' => $recipeId], $listState);
         $vars['url_edit'] = $urlOf(['recipe' => $recipeId, 'view' => 'edit'], $listState);
         $vars['url_back'] = $urlOf([], $listState);
+        if ($vars['mode'] === 'edit') {
+            $vars += rb2_recipe_form_vars($db, $admin, $sectionId, $recipe, 0, $byId);
+            $vars['url_cancel'] = $vars['url_show'];
+        }
         return $vars;
     }
 
@@ -149,6 +153,8 @@ function rb2_section_explorer(Database $db, Admin $admin, int $pageId, int $sect
         $vars['state']    = ['cat' => isset($byId[$newCat]) ? $newCat : 0] + $state;
         $vars['path']     = isset($byId[$newCat]) ? $pathOf($newCat) : [];
         $vars['url_back'] = $urlOf([], ['cat' => $vars['state']['cat']] + $listState);
+        $vars['url_cancel'] = $vars['url_back'];
+        $vars += rb2_recipe_form_vars($db, $admin, $sectionId, null, $vars['state']['cat'], $byId);
         return $vars;
     }
 
@@ -186,6 +192,108 @@ function rb2_section_explorer(Database $db, Admin $admin, int $pageId, int $sect
     $vars['url_new']    = $urlOf(['new' => max(0, $state['cat'])]);
     $vars['filter_url'] = ADMIN_URL . '/pages/modify.php';
     return $vars;
+}
+
+/**
+ * What the recipe form needs: values (from the session after errors, else
+ * saved ones), errors per field and per tab, choices for categories, tags, units.
+ */
+function rb2_recipe_form_vars(Database $db, Admin $admin, int $sectionId, ?array $recipe, int $category, array $byId): array
+{
+    $id     = $recipe ? (int) $recipe['id'] : 0;
+    $values = Rb2RecipeForm::values($db, $recipe, $category);
+    $errors = [];
+
+    // a form sent back with errors: only for this section and this recipe, shown once
+    $back = $_SESSION['rb2_recipe_form'] ?? null;
+    if (is_array($back) && ($back['section'] ?? 0) === $sectionId && ($back['id'] ?? -1) === $id) {
+        $values = $back['values'];
+        $errors = $back['errors'];
+        if ($recipe !== null) {
+            // saving again after "changed meanwhile" overwrites, knowingly
+            $values['stamp'] = (int) $recipe['updated_at'];
+        }
+    }
+    unset($_SESSION['rb2_recipe_form']);
+
+    $text = [];
+    $tabErrors = [];
+    foreach ($errors as $field => $key) {
+        $text[$field] = $field === 'stamp' && $recipe !== null
+            ? sprintf(L_('MOD_REIFEBUCH2:ERR_CHANGED'), (string) $db->fetchValue('SELECT `display_name` FROM `{TP}users` WHERE `user_id` = ?', [(int) $recipe['updated_by']]))
+            : L_('MOD_REIFEBUCH2:' . $key);
+        $tabErrors[Rb2RecipeForm::TAB_OF[$field] ?? 'basics'] = true;
+    }
+    $firstTab = 'basics';
+    foreach (Rb2RecipeForm::TABS as $t) {
+        if (isset($tabErrors[$t])) {
+            $firstTab = $t;
+            break;
+        }
+    }
+
+    // categories as a flat tree with the path as label for the search
+    $choices = [];
+    foreach (Rb2Categories::flat($byId) as $c) {
+        $choices[] = [
+            'id'    => $c['id'],
+            'name'  => $c['name'],
+            'depth' => $c['depth'],
+            'path'  => implode(' › ', array_map(fn (int $p): string => $byId[$p]['name'], Rb2Categories::path($byId, $c['id']))),
+        ];
+    }
+
+    $units = rb2_setting('units');
+    $units = is_array($units) ? $units : array_filter(array_map('trim', explode(',', (string) $units)));
+
+    $program  = $recipe ? (int) $recipe['program_id'] : 0;
+    $ripeHours = Rb2RecipeForm::programHours($db, $program);
+
+    $editor = WysiwygEditor::render(
+        'rb2_description_' . $sectionId,
+        (string) $values['description'],
+        WysiwygEditor::choiceOptions((string) rb2_setting('editor')) + ['name' => 'description', 'height' => '320', 'section_id' => $sectionId]
+    );
+
+    return [
+        'form'         => $values,
+        'form_errors'  => $text,
+        'tab_errors'   => $tabErrors,
+        'first_tab'    => $firstTab,
+        'cat_choices'  => $choices,
+        'tag_names'    => Rb2RecipeForm::tagNames($db),
+        'units'        => array_values($units),
+        'time_units'   => array_keys(Rb2RecipeForm::TIME_UNITS),
+        'ripe_hours'   => $ripeHours,
+        'ripe_text'    => $ripeHours ? rb2_duration_text($ripeHours * 60) : '',
+        'total_text'   => rb2_duration_text(
+            (int) Rb2RecipeForm::minutes((string) $values['work_qty'], (string) $values['work_unit'])
+            + (int) Rb2RecipeForm::minutes((string) $values['wait_qty'], (string) $values['wait_unit'])
+            + $ripeHours * 60
+        ),
+        'tab_of'       => Rb2RecipeForm::TAB_OF,
+        'editor'       => $editor,
+        'form_url'     => WB_URL . '/modules/' . RB2_DIR . '/admin/recipes_save.php',
+        'teaser_max'   => Rb2RecipeForm::TEASER_MAX,
+        'is_new'       => $recipe === null,
+    ];
+}
+
+/** 1590 minutes → "1 Tg. 2 Std. 30 Min."; '–' for 0. */
+function rb2_duration_text(int $minutes): string
+{
+    if ($minutes <= 0) {
+        return '–';
+    }
+    $parts = [];
+    foreach (['DUR_D' => 1440, 'DUR_H' => 60, 'DUR_M' => 1] as $key => $f) {
+        $n = intdiv($minutes, $f);
+        $minutes %= $f;
+        if ($n > 0) {
+            $parts[] = sprintf(L_('MOD_REIFEBUCH2:' . $key), $n);
+        }
+    }
+    return implode(' ', $parts);
 }
 
 /** Date and time in the format of the user, '' for 0. */

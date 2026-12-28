@@ -42,6 +42,13 @@ Reifeschritte und die Schnittstelle zu reifpi übernommen, beides darf sich dabe
 - Ziehen im Baum sortiert nur innerhalb einer Ebene. Den Elternknoten ändert das Feld „Übergeordnete Kategorie“.
 - Löschen nur, wenn die Kategorie leer ist (keine Unterkategorien, keine Rezepte). Sonst ist die Schaltfläche gesperrt und nennt den Grund.
 
+### Reiter Reifeprogramme
+
+- Tabelle: Name, Schritte, Gesamtdauer, genutzt von (Anzahl, aufklappbar mit Links zu den Rezepten), geändert (Datum, wer). Suche und Filter „nur unbenutzte“.
+- Aktionen: Bearbeiten (Schritt-Formular wie im Rezept, Warnung „ändert X Rezepte“), Klonen, Löschen nur wenn unbenutzt, Aufräumen (alle unbenutzten nach Bestätigung mit Liste).
+- **Zusammenführen:** Programm A und B wählen, alle Rezepte mit B nutzen danach A, B wird gelöscht.
+- Neue Programme entstehen nur im Rezept, nicht im Admin-Tool.
+
 ## Kategorien und Schlagwörter
 
 - Baum mit einstellbarer Höchsttiefe (Standard 3).

@@ -192,7 +192,12 @@ Beim Umrechnen wird sinnvoll gerundet, mit mindestens einer Nachkommastelle (Anz
 
 ## Schnittstelle zu reifpi
 
-reifpi (`app/api/import_recipe.py`) lädt Reifeprogramme über die Rezeptseite mit `format=json-ld`. Beide Seiten laufen nur beim Entwickler und dürfen gemeinsam angepasst werden. Details folgen.
+reifpi (`app/api/import_recipe.py`) lädt Reifeprogramme über die Rezeptseite. Beide Seiten laufen nur beim Entwickler und dürfen gemeinsam angepasst werden.
+
+- Das Schema.org-JSON-LD der Rezeptseite bleibt sauber (`recipeInstructions` = Zubereitung). Für reifpi gibt es eine eigene Ausgabe `…&format=reifpi`, die so nah wie möglich an JSON-LD bleibt (Aufbau folgt).
+- Abrufbar ist sie immer, wenn die Funktion „Reifeprogramme verwenden“ an ist und das Rezept ein Programm hat. „Reifeprogramm öffentlich zeigen“ betrifft nur die Anzeige im ReifeBuch, nicht reifpi. Kein Zugriffsschlüssel.
+- Im Rezept gibt es den Knopf „Link für reifpi kopieren“. ReifeBuch schickt nichts an den Pi.
+- Die Programm-UUID wird mitgeliefert, damit reifpi ein vorhandenes Programm erkennen und aktualisieren kann.
 
 ## Weitere Wünsche
 

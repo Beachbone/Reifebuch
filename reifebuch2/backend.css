@@ -194,6 +194,14 @@
 .mod_reifebuch2 .rb2-step-meta input { width: 5em; }
 .mod_reifebuch2 .rb2-suffix { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .mod_reifebuch2 .rb2-steps-show { padding-left: 1.6em; }
+/* images: upload fields of the core, and the view */
+.mod_reifebuch2 .rb2-step-img { margin-top: 8px; max-width: 420px; }
+.mod_reifebuch2 .rb2-img-field { margin-bottom: 16px; }
+.mod_reifebuch2 .rb2-img-field.has-error { border-left: 3px solid var(--danger, #c0392b); padding-left: 8px; }
+.mod_reifebuch2 .rb2-show-main { display: block; max-width: min(100%, 480px); height: auto; margin: 0 0 12px; border-radius: 4px; }
+.mod_reifebuch2 .rb2-show-stepimg { display: block; max-width: min(100%, 240px); height: auto; margin-top: 6px; border-radius: 4px; }
+.mod_reifebuch2 .rb2-show-gallery { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 12px; }
+.mod_reifebuch2 .rb2-show-gallery img { display: block; width: 160px; height: 120px; object-fit: cover; border-radius: 4px; }
 .mod_reifebuch2 .rb2-steps-show li { margin-bottom: 8px; white-space: pre-line; }
 .mod_reifebuch2 .rb2-tagline { display: inline-flex; gap: 6px; margin-left: 6px; }
 /* the stacked layout is for ingredient rows only */

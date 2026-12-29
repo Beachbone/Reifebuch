@@ -2,9 +2,9 @@
 /**
  * ReifeBuch 2 — the recipe form: values for it, checking what was sent, saving
  *
- * Tabs: basics (here), ingredients, steps, program & images (following steps of
- * stage 3b). Everything is saved together in one transaction; a tab that is
- * not part of the form yet leaves its rows alone.
+ * Tabs: basics (here), ingredients (Rb2Ingredients), steps (Rb2Steps), program
+ * & images (Rb2Images). Everything is saved together in one transaction; a
+ * part that was not in the form ("…_present" missing) leaves its rows alone.
  *
  * @package   reifebuch2
  * @copyright 2026 Jürgen Auerbach
@@ -31,6 +31,7 @@ final class Rb2RecipeForm
         'stamp' => 'basics', 'title' => 'basics', 'slug' => 'basics', 'teaser' => 'basics', 'status' => 'basics',
         'source_label' => 'basics', 'source_url' => 'basics', 'cats' => 'basics', 'tags' => 'basics',
         'work' => 'basics', 'wait' => 'basics', 'base_qty' => 'basics', 'base_unit' => 'basics',
+        'program' => 'program',
     ];
     public const TABS = ['basics', 'ingredients', 'steps', 'program'];
 
@@ -40,7 +41,8 @@ final class Rb2RecipeForm
         $prefix = strtok($field, '.');
         return match ($prefix) {
             'ing', 'ingg' => 'ingredients',
-            'step', 'stepg' => 'steps',
+            'step', 'stepg', 'stepimg' => 'steps',
+            'img'         => 'program',
             default       => self::TAB_OF[$field] ?? 'basics',
         };
     }
@@ -61,12 +63,22 @@ final class Rb2RecipeForm
                 'base_qty' => '', 'base_unit' => '', 'scalable' => 1, 'notes_internal' => '',
                 'ing' => [Rb2Ingredients::emptyGroup()], 'ing_paste' => '',
                 'step' => [Rb2Steps::emptyGroup()], 'step_paste' => '',
+                'program_id' => 0, 'img_main' => [], 'img_gallery' => [],
             ];
         }
         $id   = (int) $recipe['id'];
         $cats = Rb2Recipes::categoriesOf($db, $id);
         [$workQty, $workUnit] = self::splitMinutes($recipe['work_min']);
         [$waitQty, $waitUnit] = self::splitMinutes($recipe['wait_min']);
+        $images = Rb2Images::load($db, $id);
+        $steps  = Rb2Steps::load($db, $id);
+        foreach ($steps as &$g) {
+            foreach ($g['rows'] as &$r) {
+                $r['img'] = $images['step'][$r['id']] ?? [];
+            }
+            unset($r);
+        }
+        unset($g);
         return [
             'id'           => $id,
             'stamp'        => (int) $recipe['updated_at'],
@@ -88,8 +100,11 @@ final class Rb2RecipeForm
             'notes_internal' => (string) $recipe['notes_internal'],
             'ing'          => Rb2Ingredients::load($db, $id),
             'ing_paste'    => '',
-            'step'         => Rb2Steps::load($db, $id),
+            'step'         => $steps,
             'step_paste'   => '',
+            'program_id'   => (int) $recipe['program_id'],
+            'img_main'     => $images['main'],
+            'img_gallery'  => $images['gallery'],
         ];
     }
 
@@ -125,6 +140,12 @@ final class Rb2RecipeForm
             'step_present' => !empty($in['step_present']),
             'step'         => Rb2Steps::read($in),
             'step_paste'   => '',
+            'program_present' => !empty($in['program_present']),
+            'program_id'   => max(0, (int) ($in['program_id'] ?? 0)),
+            // the images: Rb2Images::read() fills them in, it needs the upload fields
+            'img_present'  => !empty($in['img_present']),
+            'img_main'     => [],
+            'img_gallery'  => [],
         ];
     }
 
@@ -225,6 +246,17 @@ final class Rb2RecipeForm
             [$data['_step'], $stepErrors] = Rb2Steps::validate($f['step']);
             $e += $stepErrors;
         }
+        if ($f['program_present'] ?? false) {
+            $program = (int) $f['program_id'];
+            if ($program > 0 && !$db->fetchValue('SELECT 1 FROM `' . rb2_table('programs') . '` WHERE `id` = ?', [$program])) {
+                $e['program'] = 'ERR_PROGRAM_MISSING';
+            }
+            $data['program_id'] = $program > 0 ? $program : null;
+        }
+        if ($id > 0 && ($f['img_present'] ?? false)) {
+            $e += Rb2Images::validate($f);
+            $data['_img'] = ['img_main' => $f['img_main'], 'img_gallery' => $f['img_gallery'], 'step' => $f['step']];
+        }
         return [$data, $e];
     }
 
@@ -237,7 +269,8 @@ final class Rb2RecipeForm
             $tags = $data['_tags'];
             $ing  = $data['_ing'] ?? null;
             $step = $data['_step'] ?? null;
-            unset($data['_cats'], $data['_main'], $data['_tags'], $data['_ing'], $data['_step']);
+            $img  = $data['_img'] ?? null;
+            unset($data['_cats'], $data['_main'], $data['_tags'], $data['_ing'], $data['_step'], $data['_img']);
 
             $now   = time();
             $table = rb2_table('recipes');
@@ -275,8 +308,9 @@ final class Rb2RecipeForm
             if ($ing !== null) {
                 Rb2Ingredients::save($db, $id, $ing);
             }
-            if ($step !== null) {
-                Rb2Steps::save($db, $id, $step);
+            $stepIds = $step !== null ? Rb2Steps::save($db, $id, $step) : null;
+            if ($img !== null && $stepIds !== null) {
+                Rb2Images::save($db, $id, $img, $stepIds);
             }
             return $id;
         });

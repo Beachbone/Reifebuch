@@ -6,6 +6,9 @@
     cat_choices   [ {id, name, depth, path} ] in tree order
     tag_names, units, time_units, ripe_hours, ripe_text, total_text, tab_of, editor (HTML),
     form_url, teaser_max, is_new, url_cancel
+    img           {main, gallery, step_blank: {n: HTML}, step_tpl} upload fields (HTML of
+                  the core's MediaUploadArea, escaped there); empty for a new recipe
+    use_programs, programs [ {id, name, hours, text} ]
 
     Without script all tabs are shown one below the other; explorer.js makes
     them tabs and opens the first one with an error.
@@ -72,8 +75,8 @@
             <button type="button" class="button rb2-btn" data-js data-add-row hidden><i class="fa fa-plus" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:ROW_ADD')|e }}</button>
         </fieldset>
 {% endmacro %}
-{% macro steprow(r, key, errors, fid, n, pos, time_units) %}
-{% set err = errors['step.' ~ n] ?? null %}
+{% macro steprow(r, key, errors, fid, n, pos, time_units, img_html) %}
+{% set err = errors['step.' ~ n] ?? errors['stepimg.' ~ n] ?? null %}
                 <tr data-n="{{ n }}"{{ err ? ' class="has-error"' }}>
                     <td class="rb2-gripcell"><button type="button" class="rb2-grip" draggable="true" data-js aria-label="{{ L_('MOD_REIFEBUCH2:STEP_MOVE')|e }}" title="{{ L_('MOD_REIFEBUCH2:MOVE_HINT')|e }}" hidden><i class="fa fa-arrows-v" aria-hidden="true"></i></button>
                         <input type="hidden" name="step[{{ n }}][g]" value="{{ key|e }}" data-group-of>
@@ -92,6 +95,9 @@
                             <label for="{{ fid }}step-{{ n }}-temp">{{ L_('MOD_REIFEBUCH2:TEMPERATURE')|e }}</label>
                             <span class="rb2-suffix"><input type="text" inputmode="decimal" name="step[{{ n }}][temp]" id="{{ fid }}step-{{ n }}-temp" value="{{ r.temp|e }}" size="5"> °C</span>
                         </div>
+{% if img_html %}
+                        <div class="rb2-step-img" id="{{ fid }}step-{{ n }}-img" tabindex="-1">{{ img_html }}</div>
+{% endif %}
                     </td>
                     <td><button type="button" class="rb2-icon" data-js data-remove-row aria-label="{{ L_('MOD_REIFEBUCH2:STEP_REMOVE')|e }}" hidden><i class="fa fa-times" aria-hidden="true"></i></button></td>
                 </tr>
@@ -99,7 +105,7 @@
                 <tr class="rb2-row-err" data-err-of="{{ n }}"><td></td><td colspan="3"><p class="rb2-err" id="{{ fid }}step-{{ n }}-err">{{ err|e }}</p></td></tr>
 {% endif %}
 {% endmacro %}
-{% macro stepgroup(g, errors, fid, blank_from, blank_count, blank_pos, time_units) %}
+{% macro stepgroup(g, errors, fid, blank_from, blank_count, blank_pos, time_units, img_blank) %}
 {% import _self as f %}
 {% set gerr = errors['stepg.' ~ g.key] ?? null %}
         <fieldset class="rb2-ing-group rb2-step-group" data-key="{{ g.key|e }}">
@@ -116,11 +122,11 @@
             <table class="rb2-ing-table rb2-step-table">
                 <tbody data-rows>
 {% for r in g.rows %}
-{{ f.steprow(r, g.key, errors, fid, r.n, r.pos, time_units) }}
+{{ f.steprow(r, g.key, errors, fid, r.n, r.pos, time_units, r.img_html ?? '') }}
 {% endfor %}
 {% if blank_count > 0 %}
 {% for i in 0..(blank_count - 1) %}
-{{ f.steprow({id: 0, text: '', dq: '', du: 'min', temp: ''}, g.key, errors, fid, blank_from + i, blank_pos + i, time_units) }}
+{{ f.steprow({id: 0, text: '', dq: '', du: 'min', temp: ''}, g.key, errors, fid, blank_from + i, blank_pos + i, time_units, img_blank[blank_from + i] ?? '') }}
 {% endfor %}
 {% endif %}
                 </tbody>
@@ -257,7 +263,7 @@
 {% endfor %}
                 <div class="rb2-field">
                     <span class="rb2-label">{{ L_('MOD_REIFEBUCH2:RIPE_TIME')|e }}</span>
-                    <span class="rb2-computed">{{ ripe_hours ? ripe_text|e : L_('MOD_REIFEBUCH2:NO_PROGRAM')|e }}</span>
+                    <span class="rb2-computed" data-rb2-ripe data-none="{{ L_('MOD_REIFEBUCH2:NO_PROGRAM')|e }}">{{ ripe_hours ? ripe_text|e : L_('MOD_REIFEBUCH2:NO_PROGRAM')|e }}</span>
                 </div>
                 <div class="rb2-field">
                     <span class="rb2-label">{{ L_('MOD_REIFEBUCH2:TOTAL_TIME')|e }}</span>
@@ -370,7 +376,7 @@
              data-msg-row-moved="{{ L_('MOD_REIFEBUCH2:STEP_MOVED')|e }}" data-msg-group-moved="{{ L_('MOD_REIFEBUCH2:GROUP_MOVED')|e }}"
              data-msg-row-removed="{{ L_('MOD_REIFEBUCH2:STEP_REMOVED')|e }}" data-confirm-group="{{ L_('MOD_REIFEBUCH2:CONFIRM_STEP_GROUP_REMOVE')|e }}">
 {% for g in form.step %}
-{{ f.stepgroup(g, form_errors, fid, step_next, loop.last ? step_blank : 0, step_count + 1, time_units) }}
+{{ f.stepgroup(g, form_errors, fid, step_next, loop.last ? step_blank : 0, step_count + 1, time_units, img.step_blank) }}
 {% endfor %}
         </div>
         <p class="rb2-actions" data-js hidden>
@@ -392,19 +398,46 @@
         </details>
 
         <template data-tpl-group>
-{{ f.stepgroup({key: '__KEY__', title: '', rows: []}, {}, fid, 0, 0, 0, time_units) }}
+{{ f.stepgroup({key: '__KEY__', title: '', rows: []}, {}, fid, 0, 0, 0, time_units, {}) }}
         </template>
         <template data-tpl-row>
-{{ f.steprow({id: 0, text: '', dq: '', du: 'min', temp: ''}, '__KEY__', {}, fid, '__N__', '', time_units) }}
+{{ f.steprow({id: 0, text: '', dq: '', du: 'min', temp: ''}, '__KEY__', {}, fid, '__N__', '', time_units, img.step_tpl) }}
         </template>
     </section>
 
-{% for t in ['program'] %}
-    <section class="rb2-panel" role="tabpanel" id="{{ fid }}panel-{{ t }}" aria-labelledby="{{ fid }}tab-{{ t }}" data-panel="{{ t }}">
-        <h3 class="rb2-panel-title">{{ L_('MOD_REIFEBUCH2:TAB_' ~ t|upper)|e }}</h3>
-        <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:TAB_NEXT')|e }}</p>
-    </section>
+    {# ── program & images ───────────────────────────────────────────────── #}
+    <section class="rb2-panel" role="tabpanel" id="{{ fid }}panel-program" aria-labelledby="{{ fid }}tab-program" data-panel="program">
+        <h3 class="rb2-panel-title">{{ L_('MOD_REIFEBUCH2:TAB_PROGRAM')|e }}</h3>
+{% if use_programs %}
+        <input type="hidden" name="program_present" value="1">
+        <div class="rb2-field">
+            <label for="{{ fid }}program">{{ L_('MOD_REIFEBUCH2:PROGRAM')|e }}</label>
+            <select name="program_id" id="{{ fid }}program" data-rb2-program aria-describedby="{{ fid }}program-hint{{ form_errors.program is defined ? ' ' ~ fid ~ 'program-err' }}"{{ form_errors.program is defined ? ' aria-invalid="true"' }}>
+                <option value="0" data-hours="0">{{ L_('MOD_REIFEBUCH2:NO_PROGRAM')|e }}</option>
+{% for p in programs %}
+                <option value="{{ p.id }}" data-hours="{{ p.hours }}" data-text="{{ p.text|e }}"{{ form.program_id == p.id ? ' selected' }}>{{ p.name|e }} ({{ p.text|e }})</option>
 {% endfor %}
+            </select>
+            <p class="rb2-hint" id="{{ fid }}program-hint">{{ (programs ? L_('MOD_REIFEBUCH2:PROGRAM_HINT') : L_('MOD_REIFEBUCH2:PROGRAM_NONE_YET'))|e }}</p>
+            {{ f.err('program', form_errors, fid) }}
+        </div>
+{% endif %}
+        <h4>{{ L_('MOD_REIFEBUCH2:IMAGES')|e }}</h4>
+{% if img.main %}
+        <input type="hidden" name="img_present" value="1">
+        <p class="rb2-hint">{{ L_('MOD_REIFEBUCH2:IMG_INTRO')|e }}</p>
+{% for part in ['main', 'gallery'] %}
+        <div class="rb2-field rb2-img-field{{ form_errors|keys|filter(k => k starts with 'img.' ~ part)|length ? ' has-error' }}" id="{{ fid }}img-{{ part }}" tabindex="-1">
+            {{ img[part] }}
+{% for k, msg in form_errors %}{% if k starts with 'img.' ~ part %}
+            <p class="rb2-err">{{ msg|e }}</p>
+{% endif %}{% endfor %}
+        </div>
+{% endfor %}
+{% else %}
+        <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:IMG_AFTER_SAVE')|e }}</p>
+{% endif %}
+    </section>
 
     <div class="rb2-actions rb2-form-actions">
         <button type="submit" name="save" value="1" class="button rb2-btn"><i class="fa fa-check" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:SAVE')|e }}</button>

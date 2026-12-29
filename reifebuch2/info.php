@@ -10,7 +10,7 @@
 $module_directory   = 'reifebuch2';
 $module_name        = 'ReifeBuch 2';
 $module_function    = 'page, tool';
-$module_version     = '2.0.0-dev.7';
+$module_version     = '2.0.0-dev.8';
 $module_platform    = '1.7.0';
 $module_author      = 'Jürgen Auerbach';
 $module_license     = 'GNU General Public License v2';
@@ -18,6 +18,15 @@ $module_description = 'Recipe book with categories, tags, ingredients, preparati
 
 /**
  * CHANGE LOG
+ *
+ * v2.0.0-dev.8 - 2026/12/29
+ *         * stage 3b, part 4: tab "program & images" — choice of the
+ *           ripening program (counts towards the total time); main image,
+ *           gallery and one image per step with the core's upload field,
+ *           each with a required description (alternative text), shrunk
+ *           and converted as the settings say, in media/reifebuch2/rezepte/<id>;
+ *           duplicating copies the images, deleting removes the folder
+ *           (into the trash of the media library when it is on)
  *
  * v2.0.0-dev.7 - 2026/12/28
  *         * stage 3b, part 3: tab "method" — groups like the ingredients,

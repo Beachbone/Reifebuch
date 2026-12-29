@@ -2,7 +2,7 @@
 /**
  * ReifeBuch 2 — recipes: what the explorer lists, duplicating and deleting
  *
- * The form (saving a recipe) follows in its own step of stage 3.
+ * The form itself is Rb2RecipeForm.
  *
  * @package   reifebuch2
  * @copyright 2026 Jürgen Auerbach
@@ -158,9 +158,9 @@ final class Rb2Recipes
     }
 
     /**
-     * Copies a recipe with its categories, tags, groups, ingredients and steps.
-     * The copy is a draft with its own slug; it uses the same ripening program.
-     * Images are copied as soon as recipes have them (image step of stage 3).
+     * Copies a recipe with its categories, tags, groups, ingredients, steps and
+     * images (into the copy's own folder). The copy is a draft with its own
+     * slug; it uses the same ripening program.
      *
      * @param string $titleFormat e.g. "%s (copy)"
      * @return int id of the copy
@@ -200,12 +200,23 @@ final class Rb2Recipes
                 self::insert($db, 'groups', ['recipe_id' => $new] + $row);
                 $groups[$old] = (int) $db->lastInsertId();
             }
+            $steps = [];
             foreach (['ingredients', 'steps'] as $t) {
                 foreach ($db->fetchAll('SELECT * FROM `' . rb2_table($t) . '` WHERE `recipe_id` = ? ORDER BY `id`', [$id]) as $row) {
+                    $old = (int) $row['id'];
                     unset($row['id']);
                     $row['group_id'] = $groups[(int) $row['group_id']] ?? 0;
                     self::insert($db, $t, ['recipe_id' => $new] + $row);
+                    if ($t === 'steps') {
+                        $steps[$old] = (int) $db->lastInsertId();
+                    }
                 }
+            }
+            try {
+                Rb2Images::copy($db, $id, $new, $steps);
+            } catch (Throwable $e) {
+                Rb2Images::removeFolder($new);    // no half copy; the transaction is undone
+                throw $e;
             }
             return $new;
         });

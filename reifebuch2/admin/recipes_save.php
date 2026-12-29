@@ -73,6 +73,14 @@ try {
         );
     }
     Rb2Recipes::delete($database, $id);
+    try {
+        Rb2Images::removeFolder($id);
+    } catch (Throwable $e) {
+        // the recipe is gone; its folder stays until someone deletes it in the media library
+        if (function_exists('log_err')) {
+            log_err('ReifeBuch 2: images of recipe ' . $id . ': ' . $e->getMessage());
+        }
+    }
     rb2_leave(sprintf(L_('MOD_REIFEBUCH2:RECIPE_DELETED'), htmlspecialchars($recipe['title'])), $back);
 } catch (Throwable $e) {
     rb2_leave(L_('TEXT:ERROR') . ': ' . htmlspecialchars($e->getMessage()), $back, 'error');
@@ -91,6 +99,7 @@ function rb2_save_recipe_form(Database $db, Admin $admin, int $pageId, int $sect
         if ($current === null) {
             rb2_leave(L_('MOD_REIFEBUCH2:ERR_RECIPE_MISSING'), rb2_explorer_url($pageId, $sectionId, $state), 'error');
         }
+        $form = Rb2Images::read($form, $_POST, $sectionId);
     }
     $formUrl = $current
         ? rb2_explorer_url($pageId, $sectionId, $state, ['recipe' => $form['id'], 'view' => 'edit'])
@@ -106,6 +115,13 @@ function rb2_save_recipe_form(Database $db, Admin $admin, int $pageId, int $sect
     } catch (Throwable $e) {
         $_SESSION['rb2_recipe_form'] = ['section' => $sectionId, 'id' => $form['id'], 'values' => $form, 'errors' => []];
         rb2_leave(L_('TEXT:ERROR') . ': ' . htmlspecialchars($e->getMessage()), $formUrl, 'error');
+    }
+    if ($current !== null) {
+        try {
+            Rb2Images::tidy($db, $id, $sectionId);
+        } catch (Throwable $e) {
+            // unused files stay until the next save
+        }
     }
     rb2_leave(
         sprintf(L_('MOD_REIFEBUCH2:RECIPE_SAVED'), htmlspecialchars($data['title'])),

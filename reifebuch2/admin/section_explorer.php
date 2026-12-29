@@ -122,6 +122,7 @@ function rb2_section_explorer(Database $db, Admin $admin, int $pageId, int $sect
             $listState['cat'] = $main;
         }
         $vars['mode']   = ($_GET['rb2_view'] ?? '') === 'edit' ? 'edit' : 'show';
+        $images = $vars['mode'] === 'show' ? Rb2Images::load($db, $recipeId) : ['main' => [], 'gallery' => [], 'step' => []];
         $vars['state']  = $state;
         $vars['recipe'] = [
             'id'       => $recipeId,
@@ -133,7 +134,9 @@ function rb2_section_explorer(Database $db, Admin $admin, int $pageId, int $sect
             'cats'     => $cats,
             'tags'     => Rb2Recipes::tagsOf($db, $recipeId),
             'ing'      => array_values(array_filter(Rb2Ingredients::load($db, $recipeId), fn (array $g): bool => $g['rows'] !== [])),
-            'steps'    => rb2_number_steps(array_values(array_filter(Rb2Steps::load($db, $recipeId), fn (array $g): bool => $g['rows'] !== []))),
+            'steps'    => rb2_show_steps($db, $recipeId, $images),
+            'main_img' => $images['main'] ? rb2_show_image($images['main'][0]) : null,
+            'gallery'  => array_map('rb2_show_image', $images['gallery']),
             'base'     => $recipe['base_qty'] === null ? '' : trim(Rb2RecipeForm::formatNumber((float) $recipe['base_qty']) . ' ' . $recipe['base_unit']),
             'updated'  => rb2_explorer_date((int) $recipe['updated_at']),
             'updated_name' => (string) $db->fetchValue('SELECT `display_name` FROM `{TP}users` WHERE `user_id` = ?', [(int) $recipe['updated_by']]),
@@ -248,6 +251,12 @@ function rb2_recipe_form_vars(Database $db, Admin $admin, int $sectionId, ?array
             $target = 'step-' . $m[1] . '-text';
         } elseif (str_starts_with($field, 'stepg.')) {
             $target = 'stepg-' . substr($field, 6) . '-title';
+        } elseif (preg_match('/^stepimg\.(\d+)$/', $field, $m)) {
+            $target = 'step-' . $m[1] . '-img';
+        } elseif (str_starts_with($field, 'img.')) {
+            $target = str_starts_with($field, 'img.main') ? 'img-main' : 'img-gallery';
+        } elseif ($field === 'program') {
+            $target = 'program';
         }
         $list[] = ['text' => $msg, 'target' => $target !== '' ? $fid . $target : '', 'tab' => $tab];
     }
@@ -275,8 +284,43 @@ function rb2_recipe_form_vars(Database $db, Admin $admin, int $sectionId, ?array
 
     $values['step'] = rb2_number_steps($values['step']);
     $stepCount = array_sum(array_map(fn (array $g): int => count($g['rows']), $values['step']));
+    $stepNext  = 1 + max([-1, ...array_merge(...array_map(fn (array $g): array => array_column($g['rows'], 'n'), $values['step']))]);
 
-    $program  = $recipe ? (int) $recipe['program_id'] : 0;
+    // images: only for a saved recipe, its folder needs the id
+    $img = ['main' => '', 'gallery' => '', 'step_blank' => [], 'step_tpl' => ''];
+    if ($id > 0) {
+        $one = Rb2Images::area($id, $sectionId, 1);
+        $img['main']    = $one->render('img_main', $values['img_main'] ?? [], L_('MOD_REIFEBUCH2:IMG_MAIN'));
+        $img['gallery'] = Rb2Images::area($id, $sectionId, Rb2Images::GALLERY_MAX)
+            ->render('img_gallery', $values['img_gallery'] ?? [], L_('MOD_REIFEBUCH2:IMG_GALLERY'));
+        $label = L_('MOD_REIFEBUCH2:STEP_IMAGE');
+        foreach ($values['step'] as &$g) {
+            foreach ($g['rows'] as &$r) {
+                $r['img_html'] = $one->render('stepimg_' . $r['n'], $r['img'] ?? [], $label);
+            }
+            unset($r);
+        }
+        unset($g);
+        for ($i = 0; $i < Rb2Steps::BLANK_ROWS; $i++) {
+            $img['step_blank'][$stepNext + $i] = $one->render('stepimg_' . ($stepNext + $i), [], $label);
+        }
+        $img['step_tpl'] = $one->render('stepimg___N__', [], $label);
+    }
+
+    // ripening programs to choose from, with their length for the total time
+    $usePrograms = (bool) rb2_setting('use_programs');
+    $programs = [];
+    if ($usePrograms) {
+        foreach ($db->fetchAll(
+            'SELECT p.`id`, p.`name`, COALESCE(SUM(s.`duration_h`), 0) AS `hours`
+               FROM `' . rb2_table('programs') . '` p LEFT JOIN `' . rb2_table('program_steps') . '` s ON s.`program_id` = p.`id`
+              GROUP BY p.`id`, p.`name` ORDER BY p.`name`'
+        ) as $p) {
+            $programs[] = ['id' => (int) $p['id'], 'name' => (string) $p['name'], 'hours' => (int) $p['hours'],
+                           'text' => (int) $p['hours'] > 0 ? rb2_duration_text((int) $p['hours'] * 60) : '–'];
+        }
+    }
+    $program   = (int) ($values['program_id'] ?? 0);
     $ripeHours = Rb2RecipeForm::programHours($db, $program);
 
     $editor = WysiwygEditor::render(
@@ -292,7 +336,10 @@ function rb2_recipe_form_vars(Database $db, Admin $admin, int $sectionId, ?array
         'blank_rows'   => Rb2Ingredients::BLANK_ROWS,
         'step_blank'   => Rb2Steps::BLANK_ROWS,
         'step_count'   => $stepCount,
-        'step_next'    => 1 + max([-1, ...array_merge(...array_map(fn (array $g): array => array_column($g['rows'], 'n'), $values['step']))]),
+        'step_next'    => $stepNext,
+        'img'          => $img,
+        'use_programs' => $usePrograms,
+        'programs'     => $programs,
         'ing_next'     => 1 + max([-1, ...array_merge(...array_map(fn (array $g): array => array_column($g['rows'], 'n'), $values['ing']))]),
         'tab_errors'   => $tabErrors,
         'first_tab'    => $firstTab,
@@ -313,6 +360,26 @@ function rb2_recipe_form_vars(Database $db, Admin $admin, int $sectionId, ?array
         'teaser_max'   => Rb2RecipeForm::TEASER_MAX,
         'is_new'       => $recipe === null,
     ];
+}
+
+/** Steps for the view: numbered, empty groups left out, each with its image. */
+function rb2_show_steps(Database $db, int $recipeId, array $images): array
+{
+    $groups = array_values(array_filter(Rb2Steps::load($db, $recipeId), fn (array $g): bool => $g['rows'] !== []));
+    foreach ($groups as &$g) {
+        foreach ($g['rows'] as &$r) {
+            $r['img'] = isset($images['step'][$r['id']]) ? rb2_show_image($images['step'][$r['id']][0]) : null;
+        }
+        unset($r);
+    }
+    unset($g);
+    return rb2_number_steps($groups);
+}
+
+/** {url, alt} of a saved image. */
+function rb2_show_image(array $item): array
+{
+    return ['url' => Rb2Images::url($item['path']), 'alt' => $item['text']];
 }
 
 /** Steps get "pos", their number across all groups. */

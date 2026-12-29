@@ -225,6 +225,9 @@
             </nav>
         </div>
 {% if mode == 'show' %}
+{% if recipe.main_img %}
+        <img class="rb2-show-main" src="{{ recipe.main_img.url|e }}" alt="{{ recipe.main_img.alt|e }}">
+{% endif %}
         <dl class="rb2-facts">
             <dt>{{ L_('MOD_REIFEBUCH2:CATEGORIES')|e }}</dt>
             <dd>{% for c in recipe.cats %}{{ c.name|e }}{% if c.is_main %} <span class="rb2-hint">({{ L_('MOD_REIFEBUCH2:MAIN_CATEGORY')|e }})</span>{% endif %}{{ not loop.last ? ', ' }}{% else %}{{ L_('MOD_REIFEBUCH2:UNCATEGORIZED')|e }}{% endfor %}</dd>
@@ -260,12 +263,19 @@
 {% endif %}
         <ol class="rb2-steps-show" start="{{ g.rows[0].pos }}">
 {% for r in g.rows %}
-            <li>{{ r.text|e }}{% if r.dq or r.temp %}<span class="rb2-tagline">{% if r.dq %}<span class="cp-badge">{{ r.dq|e }} {{ L_('MOD_REIFEBUCH2:UNIT_' ~ r.du)|e }}</span>{% endif %}{% if r.temp %}<span class="cp-badge">{{ r.temp|e }} °C</span>{% endif %}</span>{% endif %}</li>
+            <li>{{ r.text|e }}{% if r.dq or r.temp %}<span class="rb2-tagline">{% if r.dq %}<span class="cp-badge">{{ r.dq|e }} {{ L_('MOD_REIFEBUCH2:UNIT_' ~ r.du)|e }}</span>{% endif %}{% if r.temp %}<span class="cp-badge">{{ r.temp|e }} °C</span>{% endif %}</span>{% endif %}{% if r.img %}<img class="rb2-show-stepimg" src="{{ r.img.url|e }}" alt="{{ r.img.alt|e }}" loading="lazy">{% endif %}</li>
 {% endfor %}
         </ol>
 {% endfor %}
 {% endif %}
-        <p class="alert alert-info">{{ L_('MOD_REIFEBUCH2:SHOW_NEXT')|e }}</p>
+{% if recipe.gallery %}
+        <h3>{{ L_('MOD_REIFEBUCH2:IMG_GALLERY')|e }}</h3>
+        <ul class="rb2-show-gallery">
+{% for i in recipe.gallery %}
+            <li><img src="{{ i.url|e }}" alt="{{ i.alt|e }}" loading="lazy"></li>
+{% endfor %}
+        </ul>
+{% endif %}
 {% else %}
 {% include 'recipe_form.twig' %}
 {% endif %}

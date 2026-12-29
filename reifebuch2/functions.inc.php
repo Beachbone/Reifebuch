@@ -28,6 +28,7 @@ if (!defined('RB2_DIR')) {
     require_once __DIR__ . '/classes/Rb2RecipeForm.php';
     require_once __DIR__ . '/classes/Rb2Ingredients.php';
     require_once __DIR__ . '/classes/Rb2Steps.php';
+    require_once __DIR__ . '/classes/Rb2Images.php';
 
     /** Full table name with placeholder, e.g. rb2_table('recipes'). */
     function rb2_table(string $name): string

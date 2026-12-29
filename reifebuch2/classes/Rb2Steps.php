@@ -78,19 +78,21 @@ final class Rb2Steps
         }
         $last = array_key_last($groups);
         $n    = 0;
-        foreach ((array) ($in['step'] ?? []) as $r) {
+        foreach ((array) ($in['step'] ?? []) as $pk => $r) {
             if (!is_array($r)) {
                 continue;
             }
             $row = [
                 'n'    => $n,
+                'pk'   => (string) $pk,             // the key in the POST: its image is stepimg_<pk>
                 'id'   => max(0, (int) ($r['id'] ?? 0)),
                 'text' => trim(str_replace("\r\n", "\n", (string) ($r['text'] ?? ''))),
                 'dq'   => trim((string) ($r['dq'] ?? '')),
                 'du'   => isset(Rb2RecipeForm::TIME_UNITS[$r['du'] ?? '']) ? $r['du'] : 'min',
                 'temp' => trim((string) ($r['temp'] ?? '')),
             ];
-            if ($row['text'] === '' && $row['dq'] === '' && $row['temp'] === '') {
+            $hasImage = is_string($in['stepimg_' . $pk] ?? null) && $in['stepimg_' . $pk] !== '';
+            if ($row['text'] === '' && $row['dq'] === '' && $row['temp'] === '' && !$hasImage) {
                 continue;
             }
             $g = self::key((string) ($r['g'] ?? ''));
@@ -107,7 +109,7 @@ final class Rb2Steps
                     $groups[$last] = self::emptyGroup($last, $item['group']);
                     continue;
                 }
-                $groups[$last]['rows'][] = ['n' => $n++, 'id' => 0, 'text' => $item['text'], 'dq' => '', 'du' => 'min', 'temp' => ''];
+                $groups[$last]['rows'][] = ['n' => $n++, 'pk' => '', 'id' => 0, 'text' => $item['text'], 'dq' => '', 'du' => 'min', 'temp' => ''];
             }
         }
         return array_values($groups);
@@ -168,9 +170,12 @@ final class Rb2Steps
     /**
      * Writes the steps of a recipe (inside the transaction of the form):
      * known ids are updated, new steps inserted, missing ones deleted.
-     * Images of a deleted step stay, as gallery images.
+     * Images of a deleted step stay, as gallery images (unless the form
+     * writes the images too, Rb2Images::save()).
+     *
+     * @return array [step n => step id]
      */
-    public static function save(Database $db, int $recipeId, array $groups): void
+    public static function save(Database $db, int $recipeId, array $groups): array
     {
         $gt = rb2_table('groups');
         $st = rb2_table('steps');
@@ -180,6 +185,7 @@ final class Rb2Steps
         $db->query("DELETE FROM `$gt` WHERE `recipe_id` = ? AND `kind` = 'steps'", [$recipeId]);
 
         $kept = [];
+        $ids  = [];
         $gpos = 0;
         $pos  = 0;
         foreach ($groups as $g) {
@@ -205,6 +211,7 @@ final class Rb2Steps
                     $id = (int) $db->lastInsertId();
                 }
                 $kept[$id] = true;
+                $ids[$r['n']] = $id;
             }
         }
 
@@ -214,6 +221,7 @@ final class Rb2Steps
             $db->query("DELETE FROM `$st` WHERE `recipe_id` = ? AND `id` IN ($in)", array_merge([$recipeId], $gone));
             $db->query('UPDATE `' . rb2_table('images') . "` SET `step_id` = NULL, `role` = 'gallery' WHERE `recipe_id` = ? AND `step_id` IN ($in)", array_merge([$recipeId], $gone));
         }
+        return $ids;
     }
 
     /**

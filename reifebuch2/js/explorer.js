@@ -270,6 +270,17 @@
             };
             form.addEventListener('input', function (ev) { if (ev.target.matches('[data-rb2-time]')) { update(); } });
             form.addEventListener('change', function (ev) { if (ev.target.matches('[data-rb2-time-unit]')) { update(); } });
+            // another ripening program: its length counts instead
+            var program = form.querySelector('select[data-rb2-program]');
+            var ripeOut = form.querySelector('[data-rb2-ripe]');
+            if (program) {
+                program.addEventListener('change', function () {
+                    var o = program.options[program.selectedIndex];
+                    ripe = (parseInt(o.getAttribute('data-hours'), 10) || 0) * 60;
+                    if (ripeOut) { ripeOut.textContent = ripe ? o.getAttribute('data-text') : ripeOut.getAttribute('data-none'); }
+                    update();
+                });
+            }
         }
     });
 
@@ -294,7 +305,8 @@
         function groups() { return Array.prototype.slice.call(box.querySelectorAll('.rb2-ing-group')); }
         function rowsOf(tbody) { return Array.prototype.filter.call(tbody.children, function (tr) { return tr.hasAttribute('data-n'); }); }
         function isEmpty(tr) {
-            return Array.prototype.every.call(tr.querySelectorAll('input[type="text"], textarea'), function (i) { return i.value.trim() === ''; });
+            return Array.prototype.every.call(tr.querySelectorAll('input[type="text"], textarea'), function (i) { return i.value.trim() === ''; })
+                && !Array.prototype.some.call(tr.querySelectorAll('.wmu-list input[type="hidden"]'), function (i) { return i.value !== ''; });
         }
         // steps: numbers across all groups, also in the names for screen readers
         function renumber() {
@@ -354,6 +366,8 @@
                 });
             }
             tbody.appendChild(tr);
+            // the image field of a new step (core's upload field)
+            if (window.WbceMediaUploader) { window.WbceMediaUploader.scan(tr); }
             renumber();
             return tr;
         }

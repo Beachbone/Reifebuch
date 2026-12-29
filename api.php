@@ -83,8 +83,8 @@ if ($program_query && $program_query->numRows() > 0) {
     $ripening_program_data = [
         "@context" => "https://schema.org/",
         "@type" => "Recipe",
-        "name" => htmlspecialchars($program['name']),
-        "description" => htmlspecialchars(strip_tags($program['description'])),
+        "name" => $program['name'],
+        "description" => strip_tags($program['description']),
         "recipeCuisine" => "Reifungsprozess",
         "ripeningInstructions" => []
     ];
@@ -106,7 +106,7 @@ if ($program_query && $program_query->numRows() > 0) {
                 "target_temp" => $step['target_temp'] !== null ? (float)$step['target_temp'] : null,
                 "target_humidity" => $step['target_humidity'] !== null ? (float)$step['target_humidity'] : null,
                 "mode_id" => $step['mode_id'] !== null ? (int)$step['mode_id'] : null,
-                "notes" => !empty($step['notes']) ? htmlspecialchars(strip_tags($step['notes'])) : null
+                "notes" => !empty($step['notes']) ? strip_tags($step['notes']) : null
             ];
             
            $ripening_program_data['ripeningInstructions'][] = $ripening_step;

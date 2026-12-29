@@ -71,6 +71,7 @@ if (file_exists(WB_PATH.'/modules/mod_reifebuch/css/reifebuch.css')) {
 $current_page_base_url = page_link($page_id);
 
 // Get all child category IDs recursively
+if (!function_exists('getCategoryChildrenIds')) {
 function getCategoryChildrenIds($categoryId, $database) {
     $ids = [$categoryId];
     $queue = [$categoryId];
@@ -86,6 +87,7 @@ function getCategoryChildrenIds($categoryId, $database) {
         }
     }
     return $ids;
+}
 }
 
 // Initialize variables

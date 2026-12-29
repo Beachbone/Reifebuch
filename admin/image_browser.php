@@ -37,6 +37,19 @@ if (!defined('WB_PATH')) {
     }
 }
 
+// Only logged-in backend users who may edit pages or use admin tools
+if (!class_exists('Admin')) {
+    require_once(WB_PATH . '/framework/class.admin.php');
+}
+$admin = new admin('Start', 'start', false, false);
+if (!$admin->is_authenticated()
+    || !($admin->get_permission('pages_modify') || $admin->get_permission('admintools'))) {
+    header('HTTP/1.0 403 Forbidden');
+    header('Content-Type: application/json');
+    echo json_encode(['error' => 'Zugriff verweigert.']);
+    exit;
+}
+
 // Set default media directory if not defined
 if (!defined('MEDIA_DIRECTORY')) {
     define('MEDIA_DIRECTORY', '/media');

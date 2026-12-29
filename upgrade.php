@@ -7,7 +7,7 @@
 
 if(!defined('WB_PATH')) die(header('Location: ../../index.php'));
 
-$target_version = '1.1.2';
+$target_version = '1.1.3';
 
 // Hinweis: WBCE aktualisiert die addons-Tabelle via load_module() BEVOR upgrade.php läuft.
 // version_compare gegen die DB-Version ist daher unzuverlässig.

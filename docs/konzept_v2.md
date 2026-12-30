@@ -283,6 +283,8 @@ Code im Ordner `reifebuch2/` auf dem Zweig `v2`, ZIP mit `tools/build.sh` (lande
      - Teil 3 Zubereitung: Gruppen, Schritte durchgehend nummeriert, Dauer (Zahl + Min./Std./Tage), Temperatur in °C mit einer Nachkommastelle; „Text einfügen“ (Absätze oder Zeilen, Nummern wie „1.“ und „Schritt 3:“ werden entfernt); Schritte behalten beim Umsortieren ihre ID, Bilder gelöschter Schritte wandern in die Galerie ✔ (2.0.0-dev.7)
      - Teil 4 Reifeprogramm & Bilder: Auswahl des Reifeprogramms (zählt zur Gesamtzeit); Hauptbild, Galerie (bis 30) und ein Bild je Schritt über `MediaUploadArea`, je Bild eine Pflicht-Beschreibung (Alternativtext); Verkleinern und Umwandeln nach den Einstellungen; Ordner `media/reifebuch2/rezepte/<id>`, Bilder erst nach dem ersten Speichern; Duplizieren kopiert die Bilder, Löschen legt den Ordner in den Papierkorb der Mediathek (wenn an) ✔ (2.0.0-dev.8)
 4. Reifeprogramme: Rezept-Reiter, Admin-Reiter, Ausgabe `format=reifpi`, danach reifpi anpassen
+   - 4a Programm im Rezept-Reiter: „So verwenden“, „Dieses Programm ändern“, „Als neues Programm speichern“ (Name + „(Kopie)“ vorgeschlagen); gespeichert mit dem Rezept; Schritte mit Dauer (Std./Tage, gespeichert in Std.), Temperatur, Feuchte, Modus, Ziel-Gewichtsverlust, Notizen, geprüft gegen die reifpi-Grenzen; geteiltes Programm: Redakteure nur als neues Programm, Admins mit Bestätigung für alle; Ansicht zeigt das Programm als Tabelle ✔ (2.0.0-dev.10)
+   - 4b Admin-Reiter Reifeprogramme, 4c Ausgabe `format=reifpi` und „Link für reifpi kopieren“
 5. Frontend
 6. Export/Import und Demo-Inhalte
 7. Import aus v1

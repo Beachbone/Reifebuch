@@ -131,6 +131,7 @@ function rb2_section_explorer(Database $db, Admin $admin, int $pageId, int $sect
             'status'   => $recipe['status'],
             'teaser'   => $recipe['teaser'],
             'program'  => $recipe['program_id'] ? (string) $db->fetchValue('SELECT `name` FROM `' . rb2_table('programs') . '` WHERE `id` = ?', [(int) $recipe['program_id']]) : '',
+            'prog'     => $recipe['program_id'] ? Rb2Programs::load($db, (int) $recipe['program_id']) : null,
             'cats'     => $cats,
             'tags'     => Rb2Recipes::tagsOf($db, $recipeId),
             'ing'      => array_values(array_filter(Rb2Ingredients::load($db, $recipeId), fn (array $g): bool => $g['rows'] !== [])),
@@ -257,6 +258,14 @@ function rb2_recipe_form_vars(Database $db, Admin $admin, int $sectionId, ?array
             $target = str_starts_with($field, 'img.main') ? 'img-main' : 'img-gallery';
         } elseif ($field === 'program') {
             $target = 'program';
+        } elseif (preg_match('/^pstep\.(\d+)$/', $field, $m)) {
+            $target = 'pstep-' . $m[1] . '-dq';
+        } elseif (str_starts_with($field, 'pstep.')) {
+            $target = 'prog-steps';
+        } elseif ($field === 'prog.shared') {
+            $target = 'prog-mode-edit';
+        } elseif (str_starts_with($field, 'prog.')) {
+            $target = 'prog-' . substr($field, 5);
         }
         $list[] = ['text' => $msg, 'target' => $target !== '' ? $fid . $target : '', 'tab' => $tab];
     }
@@ -310,16 +319,19 @@ function rb2_recipe_form_vars(Database $db, Admin $admin, int $sectionId, ?array
     // ripening programs to choose from, with their length for the total time
     $usePrograms = (bool) rb2_setting('use_programs');
     $programs = [];
+    $progOthers = 0;
     if ($usePrograms) {
-        foreach ($db->fetchAll(
-            'SELECT p.`id`, p.`name`, COALESCE(SUM(s.`duration_h`), 0) AS `hours`
-               FROM `' . rb2_table('programs') . '` p LEFT JOIN `' . rb2_table('program_steps') . '` s ON s.`program_id` = p.`id`
-              GROUP BY p.`id`, p.`name` ORDER BY p.`name`'
-        ) as $p) {
-            $programs[] = ['id' => (int) $p['id'], 'name' => (string) $p['name'], 'hours' => (int) $p['hours'],
-                           'text' => (int) $p['hours'] > 0 ? rb2_duration_text((int) $p['hours'] * 60) : '–'];
+        foreach (Rb2Programs::choices($db, $id) as $p) {
+            $p['text'] = $p['hours'] > 0 ? rb2_duration_text($p['hours'] * 60) : '–';
+            $p['rows'] = array_map(fn (array $r): array => array_diff_key($r, ['n' => 0, 'hours' => 0]), $p['rows']);
+            $programs[] = $p;
+            if ($p['id'] === (int) ($values['prog_loaded'] ?? 0)) {
+                $progOthers = $p['others'];
+            }
         }
     }
+    $progRows = $values['prog']['rows'] ?? [];
+    $progNext = 1 + max([-1, ...array_column($progRows, 'n')]);
     $program   = (int) ($values['program_id'] ?? 0);
     $ripeHours = Rb2RecipeForm::programHours($db, $program);
 
@@ -340,6 +352,12 @@ function rb2_recipe_form_vars(Database $db, Admin $admin, int $sectionId, ?array
         'img'          => $img,
         'use_programs' => $usePrograms,
         'programs'     => $programs,
+        'programs_json' => json_encode($programs, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP),
+        'prog_others'  => $progOthers,
+        'prog_next'    => $progNext,
+        'prog_blank'   => Rb2Programs::BLANK_ROWS,
+        'prog_modes'   => Rb2Programs::MODES,
+        'is_admin'     => $admin->isAdmin(),
         'ing_next'     => 1 + max([-1, ...array_merge(...array_map(fn (array $g): array => array_column($g['rows'], 'n'), $values['ing']))]),
         'tab_errors'   => $tabErrors,
         'first_tab'    => $firstTab,

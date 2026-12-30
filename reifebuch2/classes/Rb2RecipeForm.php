@@ -42,7 +42,7 @@ final class Rb2RecipeForm
         return match ($prefix) {
             'ing', 'ingg' => 'ingredients',
             'step', 'stepg', 'stepimg' => 'steps',
-            'img'         => 'program',
+            'img', 'prog', 'pstep' => 'program',
             default       => self::TAB_OF[$field] ?? 'basics',
         };
     }
@@ -64,6 +64,7 @@ final class Rb2RecipeForm
                 'ing' => [Rb2Ingredients::emptyGroup()], 'ing_paste' => '',
                 'step' => [Rb2Steps::emptyGroup()], 'step_paste' => '',
                 'program_id' => 0, 'img_main' => [], 'img_gallery' => [],
+                'prog_mode' => 'use', 'prog_loaded' => 0, 'prog' => Rb2Programs::blank(), 'prog_shared_ok' => 0,
             ];
         }
         $id   = (int) $recipe['id'];
@@ -103,6 +104,10 @@ final class Rb2RecipeForm
             'step'         => $steps,
             'step_paste'   => '',
             'program_id'   => (int) $recipe['program_id'],
+            'prog_mode'    => 'use',
+            'prog_loaded'  => (int) $recipe['program_id'],
+            'prog'         => Rb2Programs::load($db, (int) $recipe['program_id']) ?? Rb2Programs::blank(),
+            'prog_shared_ok' => 0,
             'img_main'     => $images['main'],
             'img_gallery'  => $images['gallery'],
         ];
@@ -142,6 +147,10 @@ final class Rb2RecipeForm
             'step_paste'   => '',
             'program_present' => !empty($in['program_present']),
             'program_id'   => max(0, (int) ($in['program_id'] ?? 0)),
+            'prog_mode'    => in_array($in['prog_mode'] ?? '', Rb2Programs::MODES_EDIT, true) ? $in['prog_mode'] : 'use',
+            'prog_loaded'  => max(0, (int) ($in['prog_loaded'] ?? 0)),
+            'prog'         => Rb2Programs::read($in),
+            'prog_shared_ok' => empty($in['prog_shared_ok']) ? 0 : 1,
             // the images: Rb2Images::read() fills them in, it needs the upload fields
             'img_present'  => !empty($in['img_present']),
             'img_main'     => [],
@@ -154,7 +163,7 @@ final class Rb2RecipeForm
      *
      * @return array{0: array, 1: array} [data for save(), errors as field => language key]
      */
-    public static function validate(Database $db, array $f, ?array $current, array $byId): array
+    public static function validate(Database $db, array $f, ?array $current, array $byId, bool $isAdmin = false): array
     {
         $e  = [];
         $id = $current ? (int) $current['id'] : 0;
@@ -248,10 +257,26 @@ final class Rb2RecipeForm
         }
         if ($f['program_present'] ?? false) {
             $program = (int) $f['program_id'];
-            if ($program > 0 && !$db->fetchValue('SELECT 1 FROM `' . rb2_table('programs') . '` WHERE `id` = ?', [$program])) {
+            $mode    = $f['prog_mode'] ?? 'use';
+            if ($mode !== 'new' && $program > 0 && !$db->fetchValue('SELECT 1 FROM `' . rb2_table('programs') . '` WHERE `id` = ?', [$program])) {
                 $e['program'] = 'ERR_PROGRAM_MISSING';
+            } elseif ($mode === 'edit' && ($program === 0 || $program !== (int) $f['prog_loaded'])) {
+                // the form shows another program than the one chosen (without script)
+                $e['program'] = 'ERR_PROGRAM_RELOAD';
+            } elseif ($mode === 'edit') {
+                $others = Rb2Programs::usedByOthers($db, $program, $id);
+                if ($others > 0 && !$isAdmin) {
+                    $e['prog.shared'] = ['ERR_PROGRAM_SHARED', $others];
+                } elseif ($others > 0 && empty($f['prog_shared_ok'])) {
+                    $e['prog.shared'] = ['ERR_PROGRAM_SHARED_CONFIRM', $others];
+                }
             }
             $data['program_id'] = $program > 0 ? $program : null;
+            if ($mode === 'edit' || $mode === 'new') {
+                [$prog, $progErrors] = Rb2Programs::validate($f['prog']);
+                $e += $progErrors;
+                $data['_prog'] = ['id' => $mode === 'edit' ? $program : 0] + $prog;
+            }
         }
         if ($id > 0 && ($f['img_present'] ?? false)) {
             $e += Rb2Images::validate($f);
@@ -270,7 +295,11 @@ final class Rb2RecipeForm
             $ing  = $data['_ing'] ?? null;
             $step = $data['_step'] ?? null;
             $img  = $data['_img'] ?? null;
-            unset($data['_cats'], $data['_main'], $data['_tags'], $data['_ing'], $data['_step'], $data['_img']);
+            $prog = $data['_prog'] ?? null;
+            unset($data['_cats'], $data['_main'], $data['_tags'], $data['_ing'], $data['_step'], $data['_img'], $data['_prog']);
+            if ($prog !== null) {
+                $data['program_id'] = Rb2Programs::save($db, $prog['id'], $prog, $userId);
+            }
 
             $now   = time();
             $table = rb2_table('recipes');

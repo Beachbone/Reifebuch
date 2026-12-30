@@ -8,7 +8,9 @@
     form_url, teaser_max, is_new, url_cancel
     img           {main, gallery, step_blank: {n: HTML}, step_tpl} upload fields (HTML of
                   the core's MediaUploadArea, escaped there); empty for a new recipe
-    use_programs, programs [ {id, name, hours, text} ]
+    use_programs, programs [ {id, name, description, hours, text, others, rows} ], programs_json,
+    prog_others (recipes besides this one using the shown program), prog_next, prog_blank,
+    prog_modes, is_admin
 
     Without script all tabs are shown one below the other; explorer.js makes
     them tabs and opens the first one with an error.
@@ -103,6 +105,43 @@
                 </tr>
 {% if err %}
                 <tr class="rb2-row-err" data-err-of="{{ n }}"><td></td><td colspan="3"><p class="rb2-err" id="{{ fid }}step-{{ n }}-err">{{ err|e }}</p></td></tr>
+{% endif %}
+{% endmacro %}
+{% macro progrow(r, errors, fid, n, pos, modes) %}
+{% set err = errors['pstep.' ~ n] ?? null %}
+                <tr data-n="{{ n }}"{{ err ? ' class="has-error"' }}>
+                    <td class="rb2-gripcell"><button type="button" class="rb2-grip" draggable="true" data-js aria-label="{{ L_('MOD_REIFEBUCH2:PSTEP_MOVE')|e }}" title="{{ L_('MOD_REIFEBUCH2:MOVE_HINT')|e }}" hidden><i class="fa fa-arrows-v" aria-hidden="true"></i></button>
+                        <input type="hidden" name="pstep[{{ n }}][g]" value="p" data-group-of></td>
+                    <td class="rb2-stepnum" aria-hidden="true"><span data-step-num>{{ pos }}</span>.</td>
+                    <td class="rb2-step-body">
+                        <div class="rb2-step-meta rb2-pstep-meta">
+                            <label for="{{ fid }}pstep-{{ n }}-dq">{{ L_('MOD_REIFEBUCH2:DURATION')|e }}</label>
+                            <input type="text" inputmode="decimal" name="pstep[{{ n }}][dq]" id="{{ fid }}pstep-{{ n }}-dq" value="{{ r.dq|e }}" size="4" data-step-text data-rb2-pstep-q aria-label="{{ L_('MOD_REIFEBUCH2:PSTEP_N')|format(pos)|e }}"{{ err ? ' aria-invalid="true" aria-describedby="' ~ fid ~ 'pstep-' ~ n ~ '-err"' }}>
+                            <select name="pstep[{{ n }}][du]" data-rb2-pstep-u aria-label="{{ L_('MOD_REIFEBUCH2:UNIT_OF')|format(L_('MOD_REIFEBUCH2:DURATION'))|e }}">
+{% for u in ['h', 'd'] %}
+                                <option value="{{ u }}"{{ r.du == u ? ' selected' }}>{{ L_('MOD_REIFEBUCH2:UNIT_' ~ u)|e }}</option>
+{% endfor %}
+                            </select>
+                            <label for="{{ fid }}pstep-{{ n }}-temp">{{ L_('MOD_REIFEBUCH2:TEMPERATURE')|e }}</label>
+                            <span class="rb2-suffix"><input type="text" inputmode="decimal" name="pstep[{{ n }}][temp]" id="{{ fid }}pstep-{{ n }}-temp" value="{{ r.temp|e }}" size="4"> °C</span>
+                            <label for="{{ fid }}pstep-{{ n }}-hum">{{ L_('MOD_REIFEBUCH2:HUMIDITY')|e }}</label>
+                            <span class="rb2-suffix"><input type="text" inputmode="decimal" name="pstep[{{ n }}][hum]" id="{{ fid }}pstep-{{ n }}-hum" value="{{ r.hum|e }}" size="4"> %</span>
+                            <label for="{{ fid }}pstep-{{ n }}-mode">{{ L_('MOD_REIFEBUCH2:MODE')|e }}</label>
+                            <select name="pstep[{{ n }}][mode]" id="{{ fid }}pstep-{{ n }}-mode">
+{% for m, key in modes %}
+                                <option value="{{ m }}"{{ (r.mode ?? 1) == m ? ' selected' }}>{{ L_('MOD_REIFEBUCH2:' ~ key)|e }}</option>
+{% endfor %}
+                            </select>
+                            <label for="{{ fid }}pstep-{{ n }}-loss">{{ L_('MOD_REIFEBUCH2:WEIGHT_LOSS')|e }}</label>
+                            <span class="rb2-suffix"><input type="text" inputmode="decimal" name="pstep[{{ n }}][loss]" id="{{ fid }}pstep-{{ n }}-loss" value="{{ r.loss|e }}" size="4"> %</span>
+                        </div>
+                        <label class="sr-only" for="{{ fid }}pstep-{{ n }}-notes">{{ L_('MOD_REIFEBUCH2:PSTEP_NOTES')|e }}</label>
+                        <textarea name="pstep[{{ n }}][notes]" id="{{ fid }}pstep-{{ n }}-notes" rows="2" maxlength="1000" placeholder="{{ L_('MOD_REIFEBUCH2:PSTEP_NOTES')|e }}">{{ r.notes|e }}</textarea>
+                    </td>
+                    <td><button type="button" class="rb2-icon" data-js data-remove-row aria-label="{{ L_('MOD_REIFEBUCH2:PSTEP_REMOVE')|e }}" hidden><i class="fa fa-times" aria-hidden="true"></i></button></td>
+                </tr>
+{% if err %}
+                <tr class="rb2-row-err" data-err-of="{{ n }}"><td></td><td colspan="3"><p class="rb2-err" id="{{ fid }}pstep-{{ n }}-err">{{ err|e }}</p></td></tr>
 {% endif %}
 {% endmacro %}
 {% macro stepgroup(g, errors, fid, blank_from, blank_count, blank_pos, time_units, img_blank) %}
@@ -421,6 +460,71 @@
             <p class="rb2-hint" id="{{ fid }}program-hint">{{ (programs ? L_('MOD_REIFEBUCH2:PROGRAM_HINT') : L_('MOD_REIFEBUCH2:PROGRAM_NONE_YET'))|e }}</p>
             {{ f.err('program', form_errors, fid) }}
         </div>
+{% set shared = prog_others > 0 %}
+        <fieldset class="rb2-prog-mode" data-rb2-prog-mode{{ is_admin ? ' data-admin' }}
+                  data-shared-user="{{ L_('MOD_REIFEBUCH2:PROG_SHARED_USER')|e }}" data-shared-admin="{{ L_('MOD_REIFEBUCH2:PROG_SHARED_ADMIN')|e }}"
+                  data-copy-of="{{ L_('MOD_REIFEBUCH2:COPY_OF')|e }}">
+            <legend>{{ L_('MOD_REIFEBUCH2:PROG_MODE')|e }}</legend>
+            <label><input type="radio" name="prog_mode" value="use"{{ form.prog_mode == 'use' ? ' checked' }}> {{ L_('MOD_REIFEBUCH2:PROG_MODE_USE')|e }}</label>
+            <label><input type="radio" name="prog_mode" value="edit" id="{{ fid }}prog-mode-edit"{{ form.prog_mode == 'edit' ? ' checked' }}{{ not form.prog_loaded or (shared and not is_admin) ? ' disabled' }}> {{ L_('MOD_REIFEBUCH2:PROG_MODE_EDIT')|e }}</label>
+            <p class="rb2-hint" data-prog-shared{{ shared ? '' : ' hidden' }}>{{ shared ? L_('MOD_REIFEBUCH2:' ~ (is_admin ? 'PROG_SHARED_ADMIN' : 'PROG_SHARED_USER'))|format(prog_others)|e }}</p>
+{% if is_admin %}
+            <label class="rb2-prog-confirm" data-prog-confirm{{ shared ? '' : ' hidden' }}><input type="checkbox" name="prog_shared_ok" value="1"{{ form.prog_shared_ok ? ' checked' }}> {{ L_('MOD_REIFEBUCH2:PROG_SHARED_OK')|e }}</label>
+{% endif %}
+            <label><input type="radio" name="prog_mode" value="new"{{ form.prog_mode == 'new' ? ' checked' }}> {{ L_('MOD_REIFEBUCH2:PROG_MODE_NEW')|e }}</label>
+{% if form_errors['prog.shared'] is defined %}
+            <p class="rb2-err">{{ form_errors['prog.shared']|e }}</p>
+{% endif %}
+        </fieldset>
+
+        <div class="rb2-prog-editor" data-rb2-prog-editor>
+            <input type="hidden" name="prog_loaded" value="{{ form.prog_loaded }}">
+            <p class="rb2-hint" data-prog-locked hidden>{{ L_('MOD_REIFEBUCH2:PROG_LOCKED')|e }}</p>
+            <fieldset class="rb2-prog-fields" data-prog-fields>
+                <legend class="sr-only">{{ L_('MOD_REIFEBUCH2:PROGRAM')|e }}</legend>
+                <div class="rb2-field">
+                    <label for="{{ fid }}prog-name">{{ L_('MOD_REIFEBUCH2:PROG_NAME')|e }}</label>
+                    <input type="text" name="prog[name]" id="{{ fid }}prog-name" value="{{ form.prog.name|e }}" maxlength="200"{{ form_errors['prog.name'] is defined ? ' aria-invalid="true"' }}>
+{% if form_errors['prog.name'] is defined %}
+                    <p class="rb2-err">{{ form_errors['prog.name']|e }}</p>
+{% endif %}
+                </div>
+                <div class="rb2-field">
+                    <label for="{{ fid }}prog-description">{{ L_('MOD_REIFEBUCH2:PROG_DESCRIPTION')|e }}</label>
+                    <textarea name="prog[description]" id="{{ fid }}prog-description" rows="2" maxlength="2000">{{ form.prog.description|e }}</textarea>
+{% if form_errors['prog.description'] is defined %}
+                    <p class="rb2-err">{{ form_errors['prog.description']|e }}</p>
+{% endif %}
+                </div>
+                <p class="rb2-hint">{{ L_('MOD_REIFEBUCH2:PSTEP_INTRO')|e }}</p>
+{% for k in ['pstep.none', 'pstep.max'] %}{% if form_errors[k] is defined %}
+                <p class="rb2-err">{{ form_errors[k]|e }}</p>
+{% endif %}{% endfor %}
+                <div class="rb2-ing" id="{{ fid }}prog-steps" tabindex="-1" data-rb2-list="program" data-fields="dq,du,temp,hum,mode,loss,notes" data-numbered data-next="{{ prog_next + prog_blank }}"
+                     data-group-label="{{ L_('MOD_REIFEBUCH2:PSTEPS')|e }}"
+                     data-step-label="{{ L_('MOD_REIFEBUCH2:PSTEP_N')|e }}" data-msg-row-moved="{{ L_('MOD_REIFEBUCH2:PSTEP_MOVED')|e }}" data-msg-row-removed="{{ L_('MOD_REIFEBUCH2:PSTEP_REMOVED')|e }}">
+                    <fieldset class="rb2-ing-group rb2-step-group" data-key="p">
+                        <legend class="sr-only">{{ L_('MOD_REIFEBUCH2:PSTEPS')|e }}</legend>
+                        <table class="rb2-ing-table rb2-step-table">
+                            <tbody data-rows>
+{% for r in form.prog.rows %}
+{{ f.progrow(r, form_errors, fid, r.n, loop.index, prog_modes) }}
+{% endfor %}
+{% for i in 0..(prog_blank - 1) %}
+{{ f.progrow({dq: '', du: 'h', temp: '', hum: '', mode: 1, loss: '', notes: ''}, form_errors, fid, prog_next + i, form.prog.rows|length + i + 1, prog_modes) }}
+{% endfor %}
+                            </tbody>
+                        </table>
+                        <button type="button" class="button rb2-btn" data-js data-add-row hidden><i class="fa fa-plus" aria-hidden="true"></i> {{ L_('MOD_REIFEBUCH2:PSTEP_ADD')|e }}</button>
+                    </fieldset>
+                </div>
+                <p class="rb2-field"><span class="rb2-label">{{ L_('MOD_REIFEBUCH2:PROG_TOTAL')|e }}</span> <output class="rb2-computed" data-rb2-prog-total>{{ ripe_hours ? ripe_text|e : '–' }}</output></p>
+            </fieldset>
+            <template data-tpl-row>
+{{ f.progrow({dq: '', du: 'h', temp: '', hum: '', mode: 1, loss: '', notes: ''}, {}, fid, '__N__', '', prog_modes) }}
+            </template>
+        </div>
+        <script type="application/json" data-rb2-programs>{{ programs_json }}</script>
 {% endif %}
         <h4>{{ L_('MOD_REIFEBUCH2:IMAGES')|e }}</h4>
 {% if img.main %}

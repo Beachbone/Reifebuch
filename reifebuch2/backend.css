@@ -213,3 +213,17 @@
     .mod_reifebuch2 .rb2-step-table .rb2-row-err { display: table-row; }
     .mod_reifebuch2 .rb2-step-table .rb2-row-err td { display: table-cell; }
 }
+
+/* ripening program in the recipe */
+.mod_reifebuch2 .rb2-prog-mode { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
+.mod_reifebuch2 .rb2-prog-mode legend { font-weight: 600; margin-bottom: 4px; }
+.mod_reifebuch2 .rb2-prog-mode > label { display: block; font-weight: 400; margin: 4px 0; }
+.mod_reifebuch2 .rb2-prog-mode .rb2-hint, .mod_reifebuch2 .rb2-prog-confirm { margin-left: 1.6em; }
+.mod_reifebuch2 .rb2-prog-editor { border: 1px solid var(--border, #dde1e8); border-radius: 4px; padding: 12px; margin-bottom: 20px; }
+.mod_reifebuch2 .rb2-prog-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.mod_reifebuch2 .rb2-prog-fields[disabled] { opacity: .75; }
+.mod_reifebuch2 .rb2-pstep-meta input { width: 4.5em; }
+.mod_reifebuch2 .rb2-step-body textarea[name$="[notes]"] { margin-top: 6px; }
+.mod_reifebuch2 .rb2-table-wrap { overflow-x: auto; }
+.mod_reifebuch2 .rb2-prog-show { border-collapse: collapse; margin-bottom: 16px; }
+.mod_reifebuch2 .rb2-prog-show th, .mod_reifebuch2 .rb2-prog-show td { padding: 4px 8px; border-bottom: 1px solid var(--border, #dde1e8); text-align: left; vertical-align: top; }

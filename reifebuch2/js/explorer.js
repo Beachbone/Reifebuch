@@ -270,17 +270,23 @@
             };
             form.addEventListener('input', function (ev) { if (ev.target.matches('[data-rb2-time]')) { update(); } });
             form.addEventListener('change', function (ev) { if (ev.target.matches('[data-rb2-time-unit]')) { update(); } });
-            // another ripening program: its length counts instead
-            var program = form.querySelector('select[data-rb2-program]');
+            // the ripening program tells its length (see the program block below)
             var ripeOut = form.querySelector('[data-rb2-ripe]');
-            if (program) {
-                program.addEventListener('change', function () {
-                    var o = program.options[program.selectedIndex];
-                    ripe = (parseInt(o.getAttribute('data-hours'), 10) || 0) * 60;
-                    if (ripeOut) { ripeOut.textContent = ripe ? o.getAttribute('data-text') : ripeOut.getAttribute('data-none'); }
-                    update();
+            form.rb2SetRipe = function (hours, text) {
+                ripe = (hours || 0) * 60;
+                if (ripeOut) { ripeOut.textContent = ripe ? text : ripeOut.getAttribute('data-none'); }
+                update();
+            };
+            form.rb2Duration = function (minutes) {
+                if (minutes <= 0) { return '–'; }
+                var parts = [];
+                [['d', 1440], ['h', 60], ['m', 1]].forEach(function (p) {
+                    var n = Math.floor(minutes / p[1]);
+                    minutes = minutes % p[1];
+                    if (n > 0) { parts.push(fmt(p[0], n)); }
                 });
-            }
+                return parts.join(' ');
+            };
         }
     });
 
@@ -371,6 +377,11 @@
             renumber();
             return tr;
         }
+        // for other blocks (ripening program): add a row with values, empty the list
+        box.rb2NewRow = function (values) { return newRow(groups()[0].querySelector('[data-rows]'), values); };
+        box.rb2Clear = function () {
+            box.querySelectorAll('tr[data-n], tr[data-err-of]').forEach(function (tr) { tr.remove(); });
+        };
         function newGroup(title) {
             var key = 'new' + Date.now().toString(36) + (newKey++);
             var holder = document.createElement('div');
@@ -568,5 +579,105 @@
             pasteField.closest('details').open = false;
             box.querySelector('.rb2-ing-group:last-child input[type="text"]').focus();
         }
+    });
+
+    // ══ ripening program: choice, use / change / new, length ═════════════
+    document.querySelectorAll('[data-rb2-recipe-form] select[data-rb2-program]').forEach(function (sel) {
+        var form = sel.form;
+        var data = {};
+        var json = form.querySelector('script[data-rb2-programs]');
+        try { JSON.parse(json ? json.textContent : '[]').forEach(function (p) { data[p.id] = p; }); } catch (e) { /* no data: the form works without */ }
+        var box = form.querySelector('[data-rb2-prog-mode]');
+        var editor = form.querySelector('[data-rb2-prog-editor]');
+        if (!box || !editor) { return; }
+        var list = editor.querySelector('[data-rb2-list="program"]');
+        var fields = editor.querySelector('[data-prog-fields]');
+        var locked = editor.querySelector('[data-prog-locked]');
+        var loaded = editor.querySelector('input[name="prog_loaded"]');
+        var nameIn = editor.querySelector('input[name="prog[name]"]');
+        var descIn = editor.querySelector('textarea[name="prog[description]"]');
+        var totalOut = editor.querySelector('[data-rb2-prog-total]');
+        var radio = function (v) { return box.querySelector('input[name="prog_mode"][value="' + v + '"]'); };
+        var shared = box.querySelector('[data-prog-shared]');
+        var confirmBox = box.querySelector('[data-prog-confirm]');
+        var isAdmin = box.hasAttribute('data-admin');
+        var duration = form.rb2Duration || function (m) { return String(Math.round(m / 60)); };
+        var setRipe = form.rb2SetRipe || function () {};
+
+        function mode() {
+            var r = box.querySelector('input[name="prog_mode"]:checked');
+            return r ? r.value : 'use';
+        }
+        function hoursOfEditor() {
+            var h = 0;
+            editor.querySelectorAll('tr[data-n]').forEach(function (tr) {
+                var q = tr.querySelector('[data-rb2-pstep-q]');
+                var u = tr.querySelector('[data-rb2-pstep-u]');
+                var n = parseFloat((q.value || '').replace(',', '.'));
+                if (!isNaN(n) && n > 0) { h += Math.round(n * (u.value === 'd' ? 24 : 1)); }
+            });
+            return h;
+        }
+        // the length counts: of the chosen program, or of the steps being edited
+        function apply() {
+            var m = mode();
+            fields.disabled = m === 'use';
+            locked.hidden = m !== 'use';
+            var p = data[sel.value];
+            var h = m === 'use' ? (p ? p.hours : 0) : hoursOfEditor();
+            var text = duration(h * 60);
+            totalOut.textContent = text;
+            setRipe(h, text);
+        }
+        // name and steps of a program into the editor
+        function fill(p) {
+            nameIn.value = p ? p.name : '';
+            descIn.value = p ? (p.description || '') : '';
+            list.rb2Clear();
+            (p ? p.rows : []).forEach(function (r) { list.rb2NewRow(r); });
+            list.rb2NewRow(null);
+            loaded.value = p ? p.id : 0;
+        }
+        function sharedState() {
+            var p = data[sel.value];
+            var others = p ? p.others : 0;
+            var edit = radio('edit');
+            edit.disabled = !p || (others > 0 && !isAdmin);
+            if (shared) {
+                shared.hidden = others === 0;
+                shared.textContent = (box.getAttribute(isAdmin ? 'data-shared-admin' : 'data-shared-user') || '').replace('%d', others);
+            }
+            if (confirmBox) {
+                confirmBox.hidden = others === 0;
+                confirmBox.querySelector('input').checked = false;
+            }
+        }
+
+        sel.addEventListener('change', function () {
+            fill(data[sel.value] || null);
+            radio('use').checked = true;
+            sharedState();
+            apply();
+        });
+        box.addEventListener('change', function (ev) {
+            if (ev.target.name !== 'prog_mode') { return; }
+            // a new program from the shown one: its name gets "(copy)", once
+            var p = data[loaded.value];
+            if (ev.target.value === 'use') {
+                fill(data[sel.value] || null);    // shown as saved, not as half edited
+            } else if (ev.target.value === 'new' && p && nameIn.value === p.name) {
+                nameIn.value = (box.getAttribute('data-copy-of') || '%s').replace('%s', p.name);
+            } else if (ev.target.value === 'edit' && p && nameIn.value === (box.getAttribute('data-copy-of') || '%s').replace('%s', p.name)) {
+                nameIn.value = p.name;
+            }
+            apply();
+            if (ev.target.value !== 'use') { nameIn.focus(); }
+        });
+        editor.addEventListener('input', function (ev) { if (ev.target.matches('[data-rb2-pstep-q]')) { apply(); } });
+        editor.addEventListener('change', function (ev) { if (ev.target.matches('[data-rb2-pstep-u]')) { apply(); } });
+        editor.addEventListener('click', function (ev) {
+            if (ev.target.closest('[data-remove-row]')) { window.setTimeout(apply, 0); }
+        });
+        apply();
     });
 }());

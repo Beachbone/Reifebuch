@@ -105,7 +105,7 @@ function rb2_save_recipe_form(Database $db, Admin $admin, int $pageId, int $sect
         ? rb2_explorer_url($pageId, $sectionId, $state, ['recipe' => $form['id'], 'view' => 'edit'])
         : rb2_explorer_url($pageId, $sectionId, $state, ['new' => max(0, $state['cat'])]);
 
-    [$data, $errors] = Rb2RecipeForm::validate($db, $form, $current, Rb2Categories::all($db));
+    [$data, $errors] = Rb2RecipeForm::validate($db, $form, $current, Rb2Categories::all($db), $admin->isAdmin());
     if ($errors) {
         $_SESSION['rb2_recipe_form'] = ['section' => $sectionId, 'id' => $form['id'], 'values' => $form, 'errors' => $errors];
         rb2_leave(L_('MOD_REIFEBUCH2:ERR_FORM'), $formUrl, 'error');

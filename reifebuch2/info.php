@@ -10,7 +10,7 @@
 $module_directory   = 'reifebuch2';
 $module_name        = 'ReifeBuch 2';
 $module_function    = 'page, tool';
-$module_version     = '2.0.0-dev.8';
+$module_version     = '2.0.0-dev.10';
 $module_platform    = '1.7.0';
 $module_author      = 'Jürgen Auerbach';
 $module_license     = 'GNU General Public License v2';
@@ -18,6 +18,19 @@ $module_description = 'Recipe book with categories, tags, ingredients, preparati
 
 /**
  * CHANGE LOG
+ *
+ * v2.0.0-dev.10 - 2026/12/30
+ *         * program editor: back to "use it as it is" shows the program as
+ *           saved again, not the half edited steps
+ *
+ * v2.0.0-dev.9 - 2026/12/30
+ *         * stage 4a: ripening programs in the recipe — use a program as it
+ *           is, change it, or save name and steps as a new program; saved
+ *           together with the recipe. Steps with duration (hours or days,
+ *           stored in hours), temperature, humidity, mode, target weight
+ *           loss and notes, checked against the limits of reifpi. A program
+ *           that other recipes use too: editors save a new one, administrators
+ *           may change it for all after confirming. The view shows the program
  *
  * v2.0.0-dev.8 - 2026/12/29
  *         * stage 3b, part 4: tab "program & images" — choice of the

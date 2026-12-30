@@ -268,6 +268,22 @@
         </ol>
 {% endfor %}
 {% endif %}
+{% if show_program and recipe.prog and recipe.prog.rows %}
+        <h3>{{ L_('MOD_REIFEBUCH2:PROGRAM')|e }}: {{ recipe.prog.name|e }}</h3>
+{% if recipe.prog.description %}
+        <p>{{ recipe.prog.description|e|nl2br }}</p>
+{% endif %}
+        <div class="rb2-table-wrap">
+        <table class="rb2-prog-show">
+            <thead><tr><th scope="col">#</th><th scope="col">{{ L_('MOD_REIFEBUCH2:DURATION')|e }}</th><th scope="col">{{ L_('MOD_REIFEBUCH2:TEMPERATURE')|e }}</th><th scope="col">{{ L_('MOD_REIFEBUCH2:HUMIDITY')|e }}</th><th scope="col">{{ L_('MOD_REIFEBUCH2:MODE')|e }}</th><th scope="col">{{ L_('MOD_REIFEBUCH2:WEIGHT_LOSS')|e }}</th><th scope="col">{{ L_('MOD_REIFEBUCH2:PSTEP_NOTES')|e }}</th></tr></thead>
+            <tbody>
+{% for r in recipe.prog.rows %}
+                <tr><td>{{ loop.index }}</td><td>{{ r.dq|e }} {{ L_('MOD_REIFEBUCH2:UNIT_' ~ r.du)|e }}</td><td>{{ r.temp|e }} °C</td><td>{{ r.hum != '' ? r.hum|e ~ ' %' : '–' }}</td><td>{{ L_('MOD_REIFEBUCH2:' ~ (r.mode == 2 ? 'MODE_TEMP' : 'MODE_FULL'))|e }}</td><td>{{ r.loss != '' ? r.loss|e ~ ' %' : '–' }}</td><td>{{ r.notes|e }}</td></tr>
+{% endfor %}
+            </tbody>
+        </table>
+        </div>
+{% endif %}
 {% if recipe.gallery %}
         <h3>{{ L_('MOD_REIFEBUCH2:IMG_GALLERY')|e }}</h3>
         <ul class="rb2-show-gallery">
